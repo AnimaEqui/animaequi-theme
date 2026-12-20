@@ -1,6 +1,6 @@
 // Service Worker: macht die Seite als App installierbar und offline lesbar.
 // Bei Änderungen an Dateien die Versionsnummer erhöhen.
-var CACHE = 'animaequi-v3';
+var CACHE = 'animaequi-v4';
 var DATEIEN = [
   './', 'index.html', 'termin.html', 'admin.html', 'impressum.html', 'datenschutz.html',
   'css/style.css', 'js/main.js', 'js/plz-daten.js', 'js/buchung-config.js',
@@ -26,6 +26,6 @@ self.addEventListener('fetch', function (e) {
       var copy = res.clone();
       caches.open(CACHE).then(function (c) { c.put(e.request, copy); });
       return res;
-    }).catch(function () { return caches.match(e.request); })
+    }).catch(function () { return caches.match(e.request, { ignoreSearch: true }); })
   );
 });

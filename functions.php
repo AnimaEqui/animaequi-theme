@@ -55,6 +55,9 @@ function animaequi_seite_url(string $name): string {
 function animaequi_html(string $datei): string {
   $t = get_template_directory_uri();
   $html = file_get_contents(get_template_directory() . '/' . $datei);
+  // Versionsnummer anhängen, damit Browser nach einem Update die neuen Dateien laden
+  $v = rawurlencode((string) wp_get_theme()->get('Version'));
+  $html = preg_replace('#(href|src)="((?:css|js)/[^"?]+\.(?:css|js))"#', '$1="$2?ver=' . $v . '"', $html);
   $html = preg_replace('#(href|src)="(css|js|assets)/#', '$1="' . $t . '/$2/', $html);
   $html = str_replace('href="manifest.webmanifest"', 'href="' . esc_url(home_url('/manifest.webmanifest')) . '"', $html);
   $html = preg_replace_callback('#href="(index|termin|admin|impressum|datenschutz)\.html([?\#][^"]*)?"#', function ($m) {
@@ -65,6 +68,95 @@ function animaequi_html(string $datei): string {
   }, $html);
   return $html;
 }
+
+// ---------------------------------------------------------------------------
+// Vorschau-Schutz: Solange die Seite im Aufbau ist, sehen Besucher nur
+// aufbau.html. Mit dem Vorschau-Passwort (Einstellungen → Lesen) oder als
+// angemeldeter WordPress-Nutzer ist die ganze Seite sichtbar.
+// Impressum, Datenschutz und die Termin-API bleiben immer erreichbar.
+// ---------------------------------------------------------------------------
+const ANIMAEQUI_VORSCHAU_COOKIE = 'animaequi_vorschau';
+
+function animaequi_vorschau_aktiv(): bool {
+  return (bool) get_option('animaequi_vorschau_aktiv', 1);
+}
+
+function animaequi_vorschau_schluessel(): string {
+  $hash = (string) get_option('animaequi_vorschau_passwort', '');
+  return $hash === '' ? '' : hash_hmac('sha256', $hash, wp_salt('auth'));
+}
+
+function animaequi_vorschau_erlaubt(): bool {
+  if (!animaequi_vorschau_aktiv() || is_user_logged_in()) return true;
+  $soll = animaequi_vorschau_schluessel();
+  $ist = isset($_COOKIE[ANIMAEQUI_VORSCHAU_COOKIE]) ? (string) $_COOKIE[ANIMAEQUI_VORSCHAU_COOKIE] : '';
+  return $soll !== '' && $ist !== '' && hash_equals($soll, $ist);
+}
+
+// Zeigt die Aufbau-Seite (und verarbeitet das Passwortfeld). Beendet die Anfrage.
+function animaequi_vorschau_sperre(): void {
+  $fehler = '';
+  if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['animaequi_vorschau_pw'])) {
+    $ip = $_SERVER['REMOTE_ADDR'] ?? '';
+    $sperr_key = 'animaequi_vs_' . md5($ip);
+    $versuche = (int) get_transient($sperr_key);
+    $hash = (string) get_option('animaequi_vorschau_passwort', '');
+    $pw = (string) wp_unslash($_POST['animaequi_vorschau_pw']);
+    if ($versuche >= 10) {
+      $fehler = 'Zu viele Versuche. Bitte in 15 Minuten erneut probieren.';
+    } elseif ($hash !== '' && $pw !== '' && wp_check_password($pw, $hash)) {
+      delete_transient($sperr_key);
+      setcookie(ANIMAEQUI_VORSCHAU_COOKIE, animaequi_vorschau_schluessel(), [
+        'expires' => time() + 30 * DAY_IN_SECONDS, 'path' => '/', 'secure' => is_ssl(),
+        'httponly' => true, 'samesite' => 'Lax',
+      ]);
+      wp_safe_redirect(home_url(add_query_arg([], $_SERVER['REQUEST_URI'] ?? '/')), 303);
+      exit;
+    } else {
+      set_transient($sperr_key, $versuche + 1, 15 * MINUTE_IN_SECONDS);
+      $fehler = 'Das Passwort stimmt nicht.';
+    }
+  }
+  nocache_headers();
+  header('X-Robots-Tag: noindex');
+  status_header(200);
+  header('Content-Type: text/html; charset=utf-8');
+  $html = animaequi_html('aufbau.html');
+  $meldung = $fehler === '' ? '' : '<p class="aufbau-fehler" role="alert">' . esc_html($fehler) . '</p>';
+  echo str_replace('<!--FEHLER-->', $meldung, $html);
+  exit;
+}
+
+// Einstellungen → Lesen
+add_action('admin_init', function () {
+  register_setting('reading', 'animaequi_vorschau_aktiv', [
+    'type' => 'boolean', 'default' => 1,
+    'sanitize_callback' => function ($v) { return empty($v) ? 0 : 1; },
+  ]);
+  register_setting('reading', 'animaequi_vorschau_passwort', [
+    'type' => 'string', 'default' => '',
+    'sanitize_callback' => function ($v) {
+      $alt = (string) get_option('animaequi_vorschau_passwort', '');
+      $v = is_string($v) ? $v : '';
+      if ($v === '' || $v === $alt) return $alt; // leer lassen = Passwort behalten
+      return wp_hash_password($v);
+    },
+  ]);
+  add_settings_section('animaequi_vorschau', 'AnimaEqui: Seite im Aufbau', function () {
+    echo '<p>Solange der Schutz aktiv ist, sehen Besucher nur die Aufbau-Seite. Impressum und Datenschutz bleiben erreichbar. Angemeldete WordPress-Nutzer sehen immer die ganze Seite.</p>';
+  }, 'reading');
+  add_settings_field('animaequi_vorschau_aktiv', 'Vorschau-Schutz', function () {
+    printf('<label><input type="checkbox" name="animaequi_vorschau_aktiv" value="1" %s> Seite nur mit Passwort zeigen</label>',
+      checked(animaequi_vorschau_aktiv(), true, false));
+  }, 'reading', 'animaequi_vorschau');
+  add_settings_field('animaequi_vorschau_passwort', 'Vorschau-Passwort', function () {
+    $gesetzt = get_option('animaequi_vorschau_passwort', '') !== '';
+    echo '<input type="password" name="animaequi_vorschau_passwort" value="" autocomplete="new-password" class="regular-text">';
+    echo '<p class="description">' . ($gesetzt
+      ? 'Ein Passwort ist gesetzt. Leer lassen, um es zu behalten. Ein neues Passwort meldet alle bisherigen Vorschau-Besucher ab.'
+      : 'Noch kein Passwort gesetzt: Bis dahin kommen nur angemeldete WordPress-Nutzer auf die Seite.') . '</p>';
+  }, 'reading', 'animaequi_vorschau');
+});
 
 function animaequi_ausliefern(): void {
   $pfad = animaequi_pfad();
@@ -112,6 +204,8 @@ function animaequi_ausliefern(): void {
 
   // Seiten
   if (array_key_exists($pfad, ANIMAEQUI_SEITEN)) {
+    if (!in_array($pfad, ['impressum', 'datenschutz'], true) && !animaequi_vorschau_erlaubt()) animaequi_vorschau_sperre();
+    if (animaequi_vorschau_aktiv()) nocache_headers();
     status_header(200);
     header('Content-Type: text/html; charset=utf-8');
     echo animaequi_html(ANIMAEQUI_SEITEN[$pfad]);
