@@ -182,6 +182,7 @@
 
   function modus(sonder) {
     state.sonder = sonder;
+    if (!$('r-adrplz').value) $('r-adrplz').value = state.plz; // PLZ aus der Terminsuche vorschlagen
     Array.prototype.forEach.call(document.querySelectorAll('.special-only'), function (el) { el.hidden = !sonder; });
     $('request-title').textContent = sonder ? 'Sonderanfrage' : 'Deine Anfrage';
     $('request-submit').textContent = sonder ? 'Sonderanfrage senden' : 'Termin anfragen';
@@ -220,10 +221,13 @@
     if (state.sonder && !f.datum.value) fehlt.push('Wunschdatum');
     if (!f.name.value.trim()) fehlt.push('Name');
     if (!/\S+@\S+\.\S+/.test(f.email.value)) fehlt.push('E-Mail');
-    if (!f.adresse.value.trim()) fehlt.push('Stalladresse');
+    if (!f.strasse.value.trim()) fehlt.push('Straße und Hausnummer');
+    if (!/^\d{5}$/.test(f.adrplz.value.trim())) fehlt.push('PLZ des Stalls');
+    if (!f.ort.value.trim()) fehlt.push('Ort');
     if (fehlt.length) { $('request-note').textContent = 'Bitte ergänze: ' + fehlt.join(', ') + '.'; return; }
     if (f.website && f.website.value) return; // Spam-Falle
-    var kunde = { name: f.name.value.trim(), email: f.email.value.trim(), telefon: f.telefon.value.trim(), pferd: f.pferd.value.trim(), adresse: f.adresse.value.trim() };
+    var kunde = { name: f.name.value.trim(), email: f.email.value.trim(), telefon: f.telefon.value.trim(), pferd: f.pferd.value.trim(),
+      strasse: f.strasse.value.trim(), plz: f.adrplz.value.trim(), ort: f.ort.value.trim() };
     var p = state.sonder
       ? API.sonderanfrageSenden({ datum: f.datum.value, wunschzeit: f.wunschzeit.value, plz: state.plz, leistungen: wahl().ids, kunde: kunde, nachricht: f.nachricht.value })
       : API.anfrageSenden({ datum: state.auswahl.datum, beginn: state.auswahl.beginn, ende: state.auswahl.ende, plz: state.plz, leistungen: wahl().ids, kunde: kunde, nachricht: f.nachricht.value });
@@ -239,7 +243,7 @@
         }
         return;
       }
-      f.reset();
+      f.reset(); f.adrplz.value = state.plz;
       $('request-note').textContent = 'Danke! Deine Anfrage ist eingegangen. Ich melde mich zur Bestätigung.' +
         (API.modus === 'lokal' ? ' (Vorschau: gespeichert nur in diesem Browser, es wurde nichts verschickt.)' : '');
       if (!state.sonder) API.vorschlaege(state.plz, state.gewaehlt).then(function (r) { zeigeErgebnis(r, true); });

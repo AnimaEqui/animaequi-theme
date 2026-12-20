@@ -88,7 +88,15 @@
           <div class="field"><label for="r-tel">Telefon</label><input id="r-tel" name="telefon" type="tel" autocomplete="tel"></div>
           <div class="field"><label for="r-mail">E-Mail</label><input id="r-mail" name="email" type="email" autocomplete="email" required></div>
           <div class="field"><label for="r-pferd">Name des Pferdes</label><input id="r-pferd" name="pferd" type="text"></div>
-          <div class="field field-wide"><label for="r-adresse">Stalladresse (Straße, PLZ, Ort)</label><input id="r-adresse" name="adresse" type="text" autocomplete="street-address" required></div>
+          <fieldset class="field-wide adresse">
+            <legend>Anfahrtsadresse (wo steht dein Pferd?)</legend>
+            <div class="form-grid">
+              <div class="field field-wide"><label for="r-strasse">Straße und Hausnummer</label><input id="r-strasse" name="strasse" type="text" autocomplete="address-line1" required></div>
+              <div class="field"><label for="r-adrplz">PLZ</label><input id="r-adrplz" name="adrplz" type="text" inputmode="numeric" maxlength="5" pattern="[0-9]{5}" autocomplete="postal-code" required></div>
+              <div class="field"><label for="r-ort">Ort</label><input id="r-ort" name="ort" type="text" autocomplete="address-level2" required></div>
+            </div>
+            <p class="hint">Pflichtangabe. Ich brauche die genaue Adresse für die Anfahrt.</p>
+          </fieldset>
           <div class="hp" aria-hidden="true"><label for="r-web">Website</label><input id="r-web" name="website" type="text" tabindex="-1" autocomplete="off"></div>
           <div class="field field-wide"><label for="r-msg">Was sollte ich vorab wissen?</label><textarea id="r-msg" name="nachricht" rows="3"></textarea></div>
         </div>

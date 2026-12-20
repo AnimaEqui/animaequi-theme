@@ -190,6 +190,12 @@ legend{padding:0;margin-bottom:12px;font-weight:600}
 .admin-wrap{padding-top:40px;padding-bottom:80px;display:flex;flex-direction:column;gap:32px}
 .panel{background:var(--cream);border:1px solid var(--line);border-radius:20px;padding:28px}
 .panel h2{font-size:28px}
+.nav-panel{display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+.nav-info{margin:0;font-weight:600}
+.nav-btn{font-size:1.05em}
+.ev a.ev-navi{font-size:13px;padding:2px 0;min-height:28px}
+fieldset.adresse{border:0;padding:0;margin:0;min-width:0}
+fieldset.adresse legend{font-weight:600;margin-bottom:8px;padding:0}
 .panel-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px}
 .count{color:var(--brown);font-size:22px}
 .req-list{list-style:none;margin:16px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}

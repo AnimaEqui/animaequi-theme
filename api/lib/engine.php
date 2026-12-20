@@ -81,6 +81,26 @@ function eintrag_dauer(array $e, array $E): int { $d = (int)array_sum(array_colu
 function eintrag_preis(array $e, array $E): float { return (float)array_sum(array_map(fn($l) => $l['preis'] ?? 0, eintrag_module($e, $E))); }
 function eintrag_titel(array $e, array $E): string { return implode(' + ', array_column(eintrag_module($e, $E), 'name')) ?: 'Termin'; }
 
+// Navigation zum Kunden: Absprung in die Karten-App mit der Anfahrtsadresse als Ziel (für Admin-Seite und App).
+// apple = Apple Karten (iPhone, iPad, Mac), geo = Standard-Karten-App auf Android, google = Google Maps im Browser.
+function navigation_fuer(array $e): ?array {
+  $adr = trim((string)($e['kunde']['adresse'] ?? ''));
+  if ($adr === '') return null;
+  $q = rawurlencode($adr);
+  return ['adresse' => $adr,
+    'apple' => 'https://maps.apple.com/?daddr=' . $q . '&dirflg=d',
+    'geo' => 'geo:0,0?q=' . $q,
+    'google' => 'https://www.google.com/maps/dir/?api=1&destination=' . $q . '&travelmode=driving'];
+}
+// Nächster bestätigter Kundentermin: läuft gerade oder beginnt als Nächstes.
+function naechster_termin(array $eintraege, DateTimeImmutable $jetzt): ?array {
+  $tag = $jetzt->format('Y-m-d'); $zeit = $jetzt->format('H:i');
+  $k = array_filter($eintraege, fn($e) => $e['typ'] !== 'blocker' && $e['status'] === 'bestaetigt' && !empty($e['start']) && !empty($e['kunde'])
+    && ($e['datum'] > $tag || ($e['datum'] === $tag && ($e['ende'] ?: $e['start']) > $zeit)));
+  usort($k, fn($a, $b) => [$a['datum'], $a['start']] <=> [$b['datum'], $b['start']]);
+  return $k[0] ?? null;
+}
+
 function fahrtkosten_berechnen(string $plz, array $E): ?array {
   $ziel = plz_koordinaten($plz); $home = plz_koordinaten($E['heimatPlz']);
   if (!$ziel) return null;

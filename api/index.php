@@ -104,9 +104,12 @@ try {
       if (!empty($d['website'])) antwort(['ok' => true]); // Spam-Falle: unsichtbares Feld ausgefüllt
       if (ereignis_zaehlen('anfrage', 3600) >= 10) antwort(['ok' => false, 'fehler' => 'zu_viele'], 429);
       $k = $d['kunde'] ?? [];
+      $plz = text($d['plz'] ?? '', 5);
+      // Anfahrtsadresse (Pflicht): Straße + Hausnummer, PLZ, Ort. Daraus entsteht "adresse" als Ziel für die Navigation.
+      $strasse = text($k['strasse'] ?? '', 120); $ort = text($k['ort'] ?? '', 80); $adrPlz = text($k['plz'] ?? $plz, 5);
+      $adresse = ($strasse !== '' && $ort !== '' && preg_match('/^\d{5}$/', $adrPlz)) ? "$strasse, $adrPlz $ort" : text($k['adresse'] ?? '', 200);
       $kunde = ['name' => text($k['name'] ?? '', 100), 'email' => text($k['email'] ?? '', 150), 'telefon' => text($k['telefon'] ?? '', 40),
-        'pferd' => text($k['pferd'] ?? '', 80), 'adresse' => text($k['adresse'] ?? '', 200)];
-      $plz = text($d['plz'] ?? '', 5); $datum = text($d['datum'] ?? '', 10);
+        'pferd' => text($k['pferd'] ?? '', 80), 'adresse' => $adresse, 'strasse' => $strasse, 'plz' => $strasse !== '' ? $adrPlz : '', 'ort' => $ort]; $datum = text($d['datum'] ?? '', 10);
       $a = auswahl_berechnen(auswahl_ids($d), $E); // alle gewählten Module, geprüft und zusammengerechnet
       if ($kunde['name'] === '' || !filter_var($kunde['email'], FILTER_VALIDATE_EMAIL) || $kunde['adresse'] === ''
         || !preg_match('/^\d{5}$/', $plz) || !ist_datum($datum)) antwort(['ok' => false, 'fehler' => 'eingabe'], 422);
@@ -152,7 +155,17 @@ try {
     case $methode === 'GET' && $pfad === 'admin/eintraege':
       nur_admin();
       $von = text($_GET['von'] ?? '', 10); $bis = text($_GET['bis'] ?? '', 10);
-      antwort(['ok' => true, 'eintraege' => eintraege_laden(ist_datum($von) ? $von : null, ist_datum($bis) ? $bis : null)]);
+      $liste = eintraege_laden(ist_datum($von) ? $von : null, ist_datum($bis) ? $bis : null);
+      foreach ($liste as &$x) $x['navigation'] = navigation_fuer($x);
+      unset($x);
+      antwort(['ok' => true, 'eintraege' => $liste]);
+
+    // Nächster bestätigter Kundentermin mit Navigationsziel (Button "Jetzt zum nächsten Kunden navigieren")
+    case $methode === 'GET' && $pfad === 'admin/naechster':
+      nur_admin();
+      $n = naechster_termin(eintraege_laden(heute()->format('Y-m-d')), new DateTimeImmutable('now'));
+      if ($n) $n += ['navigation' => navigation_fuer($n), 'titel' => eintrag_titel($n, $E), 'dauerMin' => eintrag_dauer($n, $E)];
+      antwort(['ok' => true, 'termin' => $n]);
 
     case $methode === 'POST' && $pfad === 'admin/blocker':
       nur_admin();

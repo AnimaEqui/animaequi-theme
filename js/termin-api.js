@@ -13,7 +13,8 @@
 //    POST   /api/index.php/sonderanfragen           Wunschtermin außerhalb der Arbeitszeiten
 //  Admin (mit Login)
 //    POST   /api/index.php/admin/login
-//    GET    /api/index.php/admin/eintraege?von=…&bis=…
+//    GET    /api/index.php/admin/eintraege?von=…&bis=…   je Eintrag mit "navigation" (Ziel für die Karten-App)
+//    GET    /api/index.php/admin/naechster          nächster bestätigter Kundentermin mit Navigationsziel
 //    POST   /api/index.php/admin/blocker
 //    PATCH  /api/index.php/admin/eintraege/:id      bestätigen, ablehnen, Uhrzeit setzen
 //    DELETE /api/index.php/admin/eintraege/:id
@@ -39,6 +40,8 @@
 
   function istAdmin() { try { return sessionStorage.getItem('animaequi-admin') === '1' || !!window.__adminDemo; } catch (e) { return !!window.__adminDemo; } }
   function nurAdmin() { if (!istAdmin()) throw new Error('Nicht angemeldet'); }
+  // Anfahrtsadresse aus Straße, PLZ und Ort zusammensetzen (wie auf dem Server)
+  function adresseBauen(k) { if (k && k.strasse && k.ort) k.adresse = k.strasse + ', ' + (k.plz || '') + ' ' + k.ort; }
   // Gleiche Form wie die Antworten der PHP-API
   function leistungAusgabe(l) { return { id: l.id, name: l.name, info: l.info || '', dauerMin: l.dauer, preis: l.preis, nurMit: l.nurMit || [] }; }
   function auswahlAusgabe(a) { return { leistungen: a.leistungen.map(leistungAusgabe), dauerMin: a.dauer, preis: a.preis }; }
@@ -69,6 +72,7 @@
     },
 
     anfrageSenden: function (a) {
+      adresseBauen(a.kunde);
       var d = laden(), w = E.auswahl(a.leistungen);
       if (w.fehler) return ok({ ok: false, fehler: 'leistungen' });
       var e = { id: neueId(), typ: 'buchung', status: 'offen', datum: a.datum, start: a.beginn, ende: E.fmt(E.hm(a.beginn) + w.dauer),
@@ -78,6 +82,7 @@
     },
 
     sonderanfrageSenden: function (a) {
+      adresseBauen(a.kunde);
       var d = laden(), w = E.auswahl(a.leistungen);
       if (w.fehler) return ok({ ok: false, fehler: 'leistungen' });
       var e = { id: neueId(), typ: 'sonderanfrage', status: 'offen', datum: a.datum, wunschzeit: a.wunschzeit,
@@ -98,7 +103,16 @@
 
     eintraege: function (von, bis) {
       nurAdmin();
-      return ok(kopie(laden().eintraege.filter(function (e) { return (!von || e.datum >= von) && (!bis || e.datum <= bis); })));
+      return ok(kopie(laden().eintraege.filter(function (e) { return (!von || e.datum >= von) && (!bis || e.datum <= bis); }))
+        .map(function (e) { e.navigation = E.navigation(e); return e; }));
+    },
+
+    naechsterTermin: function () {
+      nurAdmin();
+      var n = E.naechsterTermin(laden().eintraege, new Date());
+      if (!n) return ok(null);
+      n = kopie(n); n.navigation = E.navigation(n); n.titel = E.eintragTitel(n); n.dauerMin = E.eintragDauer(n);
+      return ok(n);
     },
 
     blockerAnlegen: function (b) {
@@ -189,6 +203,7 @@
     logout: function () { return rufe('POST', 'admin/logout', {}); },
     status: function () { return Server.bereit().then(function () { return rufe('GET', 'admin/status'); }); },
     eintraege: function (von, bis) { return rufe('GET', 'admin/eintraege?' + q({ von: von, bis: bis })).then(function (r) { return r.eintraege || []; }); },
+    naechsterTermin: function () { return rufe('GET', 'admin/naechster').then(function (r) { return r.termin || null; }); },
     blockerAnlegen: function (b) { return rufe('POST', 'admin/blocker', b); },
     eintragAendern: function (id, aenderung) { return rufe('PATCH', 'admin/eintraege/' + encodeURIComponent(id), aenderung); },
     eintragLoeschen: function (id) { return rufe('DELETE', 'admin/eintraege/' + encodeURIComponent(id)); },

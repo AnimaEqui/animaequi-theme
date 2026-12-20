@@ -97,6 +97,22 @@
 
   // ---------- Vorschläge berechnen ----------
   // eintraege: [{ datum:'YYYY-MM-DD', start:'HH:MM', ende:'HH:MM', ganzerTag, plz, typ, status }]
+  // ---------- Navigation zum Kunden ----------
+  // Gleiche Logik wie navigation_fuer() und naechster_termin() in api/lib/engine.php
+  function navigation(e) {
+    var adr = e && e.kunde && e.kunde.adresse ? String(e.kunde.adresse).trim() : '';
+    if (!adr) return null;
+    var q = encodeURIComponent(adr);
+    return { adresse: adr, apple: 'https://maps.apple.com/?daddr=' + q + '&dirflg=d', geo: 'geo:0,0?q=' + q,
+      google: 'https://www.google.com/maps/dir/?api=1&destination=' + q + '&travelmode=driving' };
+  }
+  function naechsterTermin(eintraege, jetzt) {
+    var tag = iso(jetzt), zeit = fmt(jetzt.getHours() * 60 + jetzt.getMinutes());
+    return eintraege.filter(function (e) {
+      return e.typ !== 'blocker' && e.status === 'bestaetigt' && e.start && e.kunde && (e.datum > tag || (e.datum === tag && (e.ende || e.start) > zeit));
+    }).sort(function (a, b) { return a.datum < b.datum ? -1 : a.datum > b.datum ? 1 : a.start < b.start ? -1 : 1; })[0] || null;
+  }
+
   // ids: gewählte Module (Liste oder einzelne ID). Die Termindauer ist die Summe aller Module.
   function vorschlaege(kundenPlz, ids, eintraege, heute) {
     var wahl = auswahl(ids && ids.length ? ids : [C.leistungen[0].id]);
@@ -177,7 +193,7 @@
         out.push({
           id: 'demo' + (n++), typ: 'buchung', status: r() < 0.25 ? 'offen' : 'bestaetigt',
           datum: iso(d), start: fmt(t), ende: fmt(t + l.dauer), plz: nachbarn[Math.floor(r() * nachbarn.length)], leistung: l.id,
-          kunde: { name: VORNAMEN[Math.floor(r() * 10)] + ' (Beispiel)', pferd: PFERDE[Math.floor(r() * 10)] }
+          kunde: { name: VORNAMEN[Math.floor(r() * 10)] + ' (Beispiel)', pferd: PFERDE[Math.floor(r() * 10)], adresse: 'Beispielweg 1, ' + nachbarn[0] + ' Beispielort' }
         });
         t += l.dauer + 60 + Math.floor(r() * 3) * 30;
       }
@@ -186,6 +202,7 @@
   }
 
   window.TerminEngine = {
+    navigation: navigation, naechsterTermin: naechsterTermin,
     auswahl: auswahl, eintragModule: eintragModule, eintragDauer: eintragDauer, eintragTitel: eintragTitel,
     koordinaten: koordinaten, distKm: distKm, vorschlaege: vorschlaege, fahrtkosten: fahrtkosten, demoEintraege: demoEintraege,
     arbeitszeit: arbeitszeit, istFeiertag: istFeiertag, hm: hm, fmt: fmt, iso: iso, vonIso: vonIso, config: C
