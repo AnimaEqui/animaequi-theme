@@ -314,3 +314,10 @@ fieldset.adresse legend{font-weight:600;margin-bottom:8px;padding:0}
 .faq details p{margin:0 0 24px;max-width:70ch}
 .faq summary:focus-visible{outline:2px solid var(--brown);outline-offset:4px}
 @media (max-width:700px){.faq{padding:64px 0}.faq summary h3{font-size:19px}}
+
+/* Web-App: Installieren-Knopf und Anleitung */
+.link-btn{background:none;border:0;padding:0;font:inherit;color:inherit;text-decoration:underline;cursor:pointer}
+.link-btn:hover{opacity:.8}
+.app-install-slot{margin:16px 0 0;text-align:center}
+.app-install-slot .app-tipp{display:block;margin-bottom:8px;font-size:16px}
+.app-hinweis{z-index:95}
