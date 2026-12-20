@@ -13,6 +13,7 @@ return [
   ],
   'benachrichtigung_an' => 'kontakt@animaequi.de',
   'absender' => 'kontakt@animaequi.de',
-  'kunden_mails' => false,
+  'kunden_mails' => true,                 // Eingangsbestätigung, Terminbestätigung (mit Erstanamnesebogen) und Absage an Kunden
+  'anamnesebogen_nur_neukunden' => true,  // Bogen nur beim ersten bestätigten Termin je E-Mail-Adresse
   'website_url' => 'https://animaequi.de',
 ];

@@ -132,6 +132,7 @@ try {
       eintrag_speichern($e);
       ereignis_merken('anfrage');
       neue_anfrage_melden($e, $E);
+      anfrage_bestaetigen($e, $E); // Eingangsbestätigung an den Kunden
       antwort(['ok' => true, 'id' => $e['id'], 'auswahl' => auswahl_ausgabe($a), 'zahlung' => eintrag_zahlung($e, $E)], 201);
 
     case $methode === 'GET' && $pfad === 'kalender.ics':
@@ -197,10 +198,52 @@ try {
       if (!$set) antwort(['ok' => false, 'fehler' => 'eingabe'], 422);
       $set[] = 'geaendert = ?'; $p[] = gmdate('c'); $p[] = $e['id'];
       db()->prepare('UPDATE eintraege SET ' . implode(', ', $set) . ' WHERE id = ?')->execute($p);
+      $mail = null;
       if (isset($d['status']) && $d['status'] !== $e['status'] && in_array($d['status'], ['bestaetigt', 'abgelehnt'], true)) {
-        kunde_informieren(eintrag_laden($e['id']), $d['status'], $E);
+        $mail = kunde_informieren(eintrag_laden($e['id']), $d['status'], $E);
       }
-      antwort(['ok' => true]);
+      antwort(['ok' => true, 'mail' => $mail]);
+
+    // Erstanamnesebogen an den Kunden eines Termins (erneut) senden
+    case $methode === 'POST' && preg_match('#^admin/eintraege/([a-z0-9]+)/anamnesebogen$#', $pfad, $m) === 1:
+      nur_admin();
+      $e = eintrag_laden($m[1]);
+      if (!$e || $e['typ'] === 'blocker') antwort(['ok' => false, 'fehler' => 'nicht_gefunden'], 404);
+      $r = anamnesebogen_senden($e);
+      antwort(['ok' => $r['gesendet'], 'fehler' => $r['grund'], 'mail' => $r], $r['gesendet'] ? 200 : 422);
+
+    // Erstanamnesebogen verwalten (PDF, das bei der Terminbestätigung automatisch mitgeht)
+    case $methode === 'GET' && $pfad === 'admin/anamnesebogen':
+      nur_admin();
+      antwort(['ok' => true, 'bogen' => anamnesebogen_info()]);
+
+    case $methode === 'GET' && $pfad === 'admin/anamnesebogen/datei':
+      nur_admin();
+      $f = anamnesebogen_pfad();
+      if (!$f) antwort(['ok' => false, 'fehler' => 'nicht_gefunden'], 404);
+      header('Content-Type: application/pdf');
+      header('Content-Disposition: inline; filename="Erstanamnesebogen.pdf"');
+      header('Content-Length: ' . filesize($f));
+      readfile($f);
+      exit;
+
+    // Hochladen: PDF als Rohdaten im Body (Content-Type: application/pdf), Dateiname optional in ?name=
+    case $methode === 'POST' && $pfad === 'admin/anamnesebogen':
+      nur_admin();
+      if ((int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 10 * 1024 * 1024) antwort(['ok' => false, 'fehler' => 'zu_gross'], 413);
+      $pdf = (string)file_get_contents('php://input', false, null, 0, 10 * 1024 * 1024 + 1);
+      if (strlen($pdf) > 10 * 1024 * 1024) antwort(['ok' => false, 'fehler' => 'zu_gross'], 413);
+      if (!str_starts_with($pdf, '%PDF-')) antwort(['ok' => false, 'fehler' => 'kein_pdf'], 422);
+      $ordner = anamnesebogen_ordner();
+      if (file_put_contents($ordner . '/erstanamnesebogen.pdf', $pdf, LOCK_EX) === false) antwort(['ok' => false, 'fehler' => 'server'], 500);
+      $name = preg_replace('/[^\p{L}\p{N} ._()-]/u', '', text($_GET['name'] ?? '', 120)) ?: 'Erstanamnesebogen.pdf';
+      file_put_contents($ordner . '/erstanamnesebogen.json', json_encode(['name' => $name, 'hochgeladen' => gmdate('c')], JSON_UNESCAPED_UNICODE), LOCK_EX);
+      antwort(['ok' => true, 'bogen' => anamnesebogen_info()], 201);
+
+    case $methode === 'DELETE' && $pfad === 'admin/anamnesebogen':
+      nur_admin();
+      @unlink(anamnesebogen_ordner() . '/erstanamnesebogen.pdf'); @unlink(anamnesebogen_ordner() . '/erstanamnesebogen.json');
+      antwort(['ok' => true, 'bogen' => anamnesebogen_info()]);
 
     case $methode === 'DELETE' && preg_match('#^admin/eintraege/([a-z0-9]+)$#', $pfad, $m) === 1:
       nur_admin();

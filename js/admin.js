@@ -22,7 +22,7 @@
     API.status().then(function (s) {
       var drin = !!s.angemeldet;
       $('login-view').hidden = drin; $('admin-view').hidden = !drin; $('logout').hidden = !drin;
-      if (drin) { alles(); if (server) API.aboUrl().then(function (u) { $('abo-url').value = u || ''; }); }
+      if (drin) { alles(); bogenZeigen(); if (server) API.aboUrl().then(function (u) { $('abo-url').value = u || ''; }); }
       else (server ? $('user') : $('pw')).focus();
     });
   }
@@ -42,6 +42,58 @@
   });
 
   function alles() { anfragen(); woche(); naechster(); }
+
+  // ---------- E-Mail an Kunden / Erstanamnesebogen ----------
+  var GRUND = {
+    kein_bogen: 'Es ist noch kein Erstanamnesebogen hinterlegt. Bitte unten hochladen und dann „Bogen senden“ im Kalender drücken.',
+    keine_email: 'Für diesen Termin ist keine E-Mail-Adresse hinterlegt.',
+    kunden_mails_aus: 'Kunden-E-Mails sind in der Server-Einstellung ausgeschaltet. Bitte den Kunden selbst informieren.',
+    mail_fehler: 'Die E-Mail konnte nicht verschickt werden. Bitte den Kunden selbst informieren.',
+    nur_server: 'In der Vorschau werden keine E-Mails verschickt.'
+  };
+  function mailMeldung(r, name, status) {
+    var m = r && r.mail, n = $('mail-note');
+    if (!m) { n.textContent = ''; return; }
+    if (!m.gesendet) { n.textContent = (status === 'bestaetigt' ? 'Termin bestätigt. ' : '') + (GRUND[m.grund] || GRUND.mail_fehler); return; }
+    n.textContent = status === 'abgelehnt' ? 'Absage an ' + name + ' verschickt.'
+      : 'Bestätigung an ' + name + ' verschickt' + (m.anhang ? ', mit Erstanamnesebogen.' : m.grund === 'kein_bogen' ? '. ' + GRUND.kein_bogen : m.grund === 'bestandskunde' ? ' (Bogen hat ' + name + ' schon bei einem früheren Termin bekommen).' : '.');
+  }
+  function aendern(e, aenderung) {
+    API.eintragAendern(e.id, aenderung).then(function (r) { mailMeldung(r, e.kunde ? e.kunde.name : 'den Kunden', aenderung.status); alles(); });
+  }
+  function bogenSenden(e) {
+    var name = e.kunde ? e.kunde.name : 'den Kunden';
+    API.anamnesebogenSenden(e.id).then(function (r) {
+      $('mail-note').textContent = r.ok ? 'Erstanamnesebogen an ' + name + ' verschickt.' : (GRUND[r.fehler] || GRUND.mail_fehler);
+      $('mail-note').scrollIntoView({ block: 'nearest' }); woche();
+    });
+  }
+  function bogenZeigen() {
+    if (!server) { $('bogen-status').textContent = 'In der Vorschau nicht verfügbar. Auf dem Server lädst du hier das PDF hoch.'; return; }
+    $('bogen-server').hidden = false;
+    API.anamnesebogen().then(function (b) {
+      var da = !!(b && b.vorhanden);
+      $('bogen-status').textContent = da ? 'Hinterlegt: ' + b.name + ' (' + Math.max(1, Math.round(b.groesse / 1024)) + ' KB' + (b.hochgeladen ? ', seit ' + new Date(b.hochgeladen).toLocaleDateString('de-DE') : '') + ')'
+        : 'Noch kein Bogen hinterlegt. Bestätigungen gehen dann ohne Anhang raus.';
+      $('bogen-ansehen').hidden = !da; $('bogen-ansehen').href = API.anamnesebogenUrl;
+      $('bogen-loeschen').hidden = !(da && b.quelle === 'admin');
+    });
+  }
+  $('bogen-hochladen').addEventListener('click', function () {
+    var f = $('bogen-datei').files[0], n = $('bogen-note');
+    if (!f) { n.textContent = 'Bitte zuerst eine PDF-Datei auswählen.'; return; }
+    if (f.size > 10 * 1024 * 1024) { n.textContent = 'Die Datei ist größer als 10 MB.'; return; }
+    n.textContent = 'Wird hochgeladen …';
+    API.anamnesebogenHochladen(f).then(function (r) {
+      n.textContent = r.ok ? 'Gespeichert. Ab jetzt geht dieser Bogen mit jeder Erst-Bestätigung raus.'
+        : r.fehler === 'kein_pdf' ? 'Das ist keine PDF-Datei.' : r.fehler === 'zu_gross' ? 'Die Datei ist größer als 10 MB.' : 'Hochladen hat nicht geklappt.';
+      if (r.ok) $('bogen-datei').value = '';
+      bogenZeigen();
+    });
+  });
+  $('bogen-loeschen').addEventListener('click', function () {
+    API.anamnesebogenLoeschen().then(function () { $('bogen-note').textContent = 'Bogen entfernt.'; bogenZeigen(); });
+  });
 
   // ---------- Navigation ----------
   // Absprung in die Standard-Karten-App: Apple Karten auf iPhone/iPad/Mac, Karten-App auf Android, sonst Google Maps.
@@ -103,12 +155,12 @@
           lab.appendChild(t); akt.appendChild(lab);
           akt.appendChild(btn('Bestätigen', 'btn-dark', function () {
             var dauer = E.eintragDauer(e); // Summe aller gebuchten Module
-            API.eintragAendern(e.id, { status: 'bestaetigt', start: t.value, ende: E.fmt(E.hm(t.value) + dauer) }).then(alles);
+            aendern(e, { status: 'bestaetigt', start: t.value, ende: E.fmt(E.hm(t.value) + dauer) });
           }));
         } else {
-          akt.appendChild(btn('Bestätigen', 'btn-dark', function () { API.eintragAendern(e.id, { status: 'bestaetigt' }).then(alles); }));
+          akt.appendChild(btn('Bestätigen', 'btn-dark', function () { aendern(e, { status: 'bestaetigt' }); }));
         }
-        akt.appendChild(btn('Ablehnen', null, function () { API.eintragAendern(e.id, { status: 'abgelehnt' }).then(alles); }));
+        akt.appendChild(btn('Ablehnen', null, function () { aendern(e, { status: 'abgelehnt' }); }));
         li.appendChild(akt);
         ul.appendChild(li);
       });
@@ -144,7 +196,9 @@
           if (e.plz && e.typ !== 'blocker') li.appendChild(el('span', 'ev-place', e.navigation ? e.navigation.adresse : 'PLZ ' + e.plz));
           if (e.navigation && e.typ !== 'blocker') li.appendChild(naviLink(e.navigation, 'Navigation starten', 'btn-link ev-navi'));
           if (e.typ === 'blocker') li.appendChild(btn('Entfernen', 'btn-link', function () { API.eintragLoeschen(e.id).then(alles); }, 'Blocker ' + titel + ' am ' + datumKurz(key) + ' entfernen'));
-          else if (e.status === 'bestaetigt') li.appendChild(btn('Absagen', 'btn-link', function () { API.eintragAendern(e.id, { status: 'storniert' }).then(alles); }, 'Termin ' + titel + ' am ' + datumKurz(key) + ' absagen'));
+          if (server && e.typ !== 'blocker' && e.status === 'bestaetigt' && e.kunde && e.kunde.email)
+            li.appendChild(btn(e.bogenGesendet ? 'Bogen erneut senden' : 'Bogen senden', 'btn-link', function () { bogenSenden(e); }, 'Erstanamnesebogen an ' + e.kunde.name + ' senden'));
+          if (e.typ !== 'blocker' && e.status === 'bestaetigt') li.appendChild(btn('Absagen', 'btn-link', function () { API.eintragAendern(e.id, { status: 'storniert' }).then(alles); }, 'Termin ' + titel + ' am ' + datumKurz(key) + ' absagen'));
           ul.appendChild(li);
         });
         if (!evs.length) ul.appendChild(el('li', 'ev-empty', az ? 'Noch frei' : '–'));

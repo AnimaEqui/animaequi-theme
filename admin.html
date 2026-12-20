@@ -47,6 +47,7 @@
       <div class="panel-head">
         <h2 id="req-title">Offene Anfragen <span class="count" id="req-count"></span></h2>
       </div>
+      <p class="hint" id="mail-note" role="status"></p>
       <ul class="req-list" id="req-list"></ul>
     </section>
 
@@ -77,6 +78,21 @@
         <button type="submit" class="btn btn-dark">Blocker speichern</button>
         <p id="block-note" class="hint" role="status"></p>
       </form>
+    </section>
+
+    <section aria-labelledby="bogen-title" class="panel">
+      <h2 id="bogen-title">Erstanamnesebogen</h2>
+      <p>Wenn du einen Termin bestätigst, bekommt die Kundin oder der Kunde automatisch eine Bestätigung per E-Mail. Beim ersten Termin hängt dieser Bogen als PDF an. Bei weiteren Terminen derselben E-Mail-Adresse kommt er nicht noch einmal.</p>
+      <p id="bogen-status" class="req-info">Wird geladen …</p>
+      <div id="bogen-server" hidden>
+        <div class="field"><label for="bogen-datei">PDF hochladen (ersetzt den bisherigen Bogen, höchstens 10 MB)</label><input id="bogen-datei" type="file" accept="application/pdf,.pdf"></div>
+        <div class="actions">
+          <button type="button" class="btn btn-dark" id="bogen-hochladen">Bogen speichern</button>
+          <a class="btn btn-outline-dark" id="bogen-ansehen" href="#" target="_blank" rel="noopener" hidden>Bogen ansehen</a>
+          <button type="button" class="btn btn-outline-dark" id="bogen-loeschen" hidden>Bogen entfernen</button>
+        </div>
+      </div>
+      <p class="hint" id="bogen-note" role="status"></p>
     </section>
 
     <section aria-labelledby="exp-title" class="panel">

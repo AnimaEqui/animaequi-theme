@@ -43,6 +43,7 @@ function tabellen_anlegen(PDO $pdo): void {
   try { $pdo->exec("CREATE INDEX idx_eintraege_datum ON eintraege (datum)"); } catch (Throwable $e) {}
   try { $pdo->exec("ALTER TABLE eintraege ADD COLUMN extras TEXT NULL"); } catch (Throwable $e) {} // ältere Installationen
   try { $pdo->exec("ALTER TABLE eintraege ADD COLUMN zahlungsart VARCHAR(20) NULL"); } catch (Throwable $e) {} // ältere Installationen
+  try { $pdo->exec("ALTER TABLE eintraege ADD COLUMN bogen_gesendet VARCHAR(25) NULL"); } catch (Throwable $e) {} // Erstanamnesebogen verschickt am
 }
 
 function eintrag_aus_zeile(array $z): array {
@@ -54,6 +55,7 @@ function eintrag_aus_zeile(array $z): array {
     'nachricht' => $z['nachricht'], 'notiz' => $z['notiz'], 'erstellt' => $z['erstellt'],
     'extras' => !empty($z['extras']) ? json_decode($z['extras'], true) : [],
     'zahlungsart' => $z['zahlungsart'] ?? null,
+    'bogenGesendet' => $z['bogen_gesendet'] ?? null,
   ];
 }
 
