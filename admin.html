@@ -6,9 +6,12 @@
 <title>Kalender (Admin) – AnimaEqui</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#0d0b09">
-<link rel="manifest" href="manifest.webmanifest">
+<link rel="manifest" href="admin.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kalender">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="icon" type="image/png" href="assets/img/apple-touch-icon.png">
-<link rel="apple-touch-icon" href="assets/img/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/img/apple-touch-icon-180.png">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body class="admin">
@@ -33,6 +36,7 @@
       <p id="login-error" class="error" role="alert" hidden></p>
       <button type="submit" class="btn btn-dark">Anmelden</button>
     </form>
+    <p class="app-install-slot" data-app-install hidden></p>
   </section>
 
   <!-- Admin -->

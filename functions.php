@@ -64,6 +64,7 @@ function animaequi_html(string $datei): string {
   $html = preg_replace('#(href|src)="((?:css|js)/[^"?]+\.(?:css|js))"#', '$1="$2?ver=' . $v . '"', $html);
   $html = preg_replace('#(href|src)="(css|js|assets)/#', '$1="' . $t . '/$2/', $html);
   $html = str_replace('href="manifest.webmanifest"', 'href="' . esc_url(home_url('/manifest.webmanifest')) . '"', $html);
+  $html = str_replace('href="admin.webmanifest"', 'href="' . esc_url(home_url('/admin.webmanifest')) . '"', $html);
   $html = preg_replace_callback('#href="(index|termin|biotensegrales-training|admin|impressum|datenschutz)\.html([?\#][^"]*)?"#', function ($m) {
     $url = animaequi_seite_url($m[1]);
     $rest = $m[2] ?? '';
@@ -177,14 +178,20 @@ function animaequi_ausliefern(): void {
   }
 
   // App-Dateien im Hauptverzeichnis (damit die Installation als App die ganze Seite umfasst)
-  if ($pfad === 'manifest.webmanifest') {
-    $m = json_decode(file_get_contents(get_template_directory() . '/manifest.webmanifest'), true);
+  // manifest.webmanifest: Website für Kundinnen und Kunden; admin.webmanifest: Kalender für Franziska als eigene App
+  if ($pfad === 'manifest.webmanifest' || $pfad === 'admin.webmanifest') {
+    $m = json_decode(file_get_contents(get_template_directory() . '/' . $pfad), true);
     $t = get_template_directory_uri();
-    $m['start_url'] = home_url('/'); $m['scope'] = home_url('/');
+    $seite = function (string $url): string {
+      $name = basename($url, '.html');
+      return animaequi_seite_url(($name === '' || $name === '.') ? 'index' : $name);
+    };
+    foreach (['id', 'start_url', 'scope'] as $k) if (isset($m[$k])) $m[$k] = $seite($m[$k]);
     foreach ($m['icons'] as &$i) $i['src'] = $t . '/' . $i['src'];
-    foreach ($m['shortcuts'] as &$s) {
-      $s['url'] = animaequi_seite_url(basename($s['url'], '.html'));
-      foreach ($s['icons'] as &$i) $i['src'] = $t . '/' . $i['src'];
+    unset($i);
+    foreach ($m['shortcuts'] ?? [] as $n => $s) {
+      $m['shortcuts'][$n]['url'] = $seite($s['url']);
+      foreach ($s['icons'] ?? [] as $j => $i) $m['shortcuts'][$n]['icons'][$j]['src'] = $t . '/' . $i['src'];
     }
     header('Content-Type: application/manifest+json; charset=utf-8');
     echo json_encode($m, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT);
@@ -192,14 +199,12 @@ function animaequi_ausliefern(): void {
   }
   if ($pfad === 'sw.js') {
     $t = get_template_directory_uri();
-    $dateien = [home_url('/'), home_url('/biotensegrales-training/'), home_url('/termin/'), home_url('/impressum/'), home_url('/datenschutz/')];
+    $dateien = [home_url('/'), home_url('/biotensegrales-training/'), home_url('/termin/'), home_url('/admin/'), home_url('/impressum/'), home_url('/datenschutz/')];
     foreach (['css/style.css', 'js/main.js', 'js/plz-daten.js', 'js/buchung-config.js', 'js/termin-engine.js', 'js/termin-api.js',
-      'js/termin.js', 'assets/img/logo.png', 'assets/img/icon-192.png', 'assets/fonts/lora-normal-500.woff2',
+      'js/termin.js', 'js/admin.js', 'assets/img/logo.png', 'assets/img/icon-192.png', 'assets/img/apple-touch-icon-180.png', 'assets/fonts/lora-normal-500.woff2',
       'assets/fonts/lora-italic-500.woff2', 'assets/fonts/sourcesans3-normal-400.woff2'] as $d) $dateien[] = $t . '/' . $d;
     $js = file_get_contents(get_template_directory() . '/sw.js');
     $js = preg_replace('#var DATEIEN = \[.*?\];#s', 'var DATEIEN = ' . wp_json_encode($dateien, JSON_UNESCAPED_SLASHES) . ';', $js);
-    // API-Antworten nie zwischenspeichern
-    $js = str_replace("if (e.request.method !== 'GET') return;", "if (e.request.method !== 'GET' || e.request.url.indexOf('/api/') !== -1) return;", $js);
     header('Content-Type: application/javascript; charset=utf-8');
     header('Service-Worker-Allowed: /');
     echo $js;

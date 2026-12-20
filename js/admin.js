@@ -239,5 +239,10 @@
   });
   $('reset').addEventListener('click', function () { API.demoZuruecksetzen().then(alles); });
 
+  // Als installierte App bleibt die Seite oft lange offen: beim Zurückholen in den Vordergrund neu laden
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible' && !$('admin-view').hidden) alles();
+  });
+
   zeige();
 })();
