@@ -19,6 +19,8 @@ function dist_km(array $a, array $b): float {
 }
 function strasse_km(array $a, array $b, array $E): float { return dist_km($a, $b) * $E['umwegFaktor']; }
 function fahr_min(array $a, array $b, array $E): int { return (int)(ceil(strasse_km($a, $b, $E) / $E['kmh'] * 60 / 5) * 5); }
+// Wegezeit zwischen zwei Stationen: Fahrzeit + Puffer, immer auf die nächste halbe Stunde aufgerundet
+function wege_min(array $a, array $b, array $E): int { $r = $E['wegeRundungMin'] ?? 30; return (int)(ceil((fahr_min($a, $b, $E) + $E['pufferMin']) / $r) * $r); }
 function hm(string $s): int { [$h, $m] = explode(':', $s); return (int)$h * 60 + (int)$m; }
 function fmt_min(int $m): string { return sprintf('%02d:%02d', intdiv($m, 60), $m % 60); }
 
@@ -57,6 +59,66 @@ function leistung_finden(string $id, array $E): ?array {
   return null;
 }
 
+// Kombination mehrerer Leistungsmodule prüfen und zusammenrechnen (gleiche Logik wie auswahl() in js/termin-engine.js).
+// $ids: gewünschte Modul-IDs. Ergebnis: ['leistungen' => [...], 'ids' => [...], 'dauer' => Minuten, 'preis' => Euro]
+// oder ['fehler' => 'leer' | 'unbekannt' | 'nur_mit', ...].
+function auswahl_berechnen(array $ids, array $E): array {
+  $ids = array_values(array_unique(array_filter(array_map(fn($x) => is_string($x) ? trim($x) : '', $ids), fn($x) => $x !== '')));
+  if (!$ids) return ['fehler' => 'leer'];
+  foreach ($ids as $id) if (!leistung_finden($id, $E)) return ['fehler' => 'unbekannt', 'id' => $id];
+  $liste = array_values(array_filter($E['leistungen'], fn($l) => in_array($l['id'], $ids, true))); // Reihenfolge wie in den Einstellungen
+  foreach ($liste as $l) if (!empty($l['nurMit']) && !array_intersect($l['nurMit'], $ids)) return ['fehler' => 'nur_mit', 'id' => $l['id'], 'nurMit' => $l['nurMit']];
+  return ['leistungen' => $liste, 'ids' => array_column($liste, 'id'),
+    'dauer' => (int)array_sum(array_column($liste, 'dauer')), 'preis' => array_sum(array_map(fn($l) => $l['preis'] ?? 0, $liste))];
+}
+// Module eines gespeicherten Eintrags: Hauptleistung + weitere Module (Feld "extras").
+function eintrag_module(array $e, array $E): array {
+  $out = [];
+  foreach (array_merge([$e['leistung'] ?? ''], (array)($e['extras'] ?? [])) as $id) if (is_string($id) && ($l = leistung_finden($id, $E))) $out[$l['id']] = $l;
+  return array_values($out);
+}
+function eintrag_dauer(array $e, array $E): int { $d = (int)array_sum(array_column(eintrag_module($e, $E), 'dauer')); return $d > 0 ? $d : 60; }
+function eintrag_preis(array $e, array $E): float { return (float)array_sum(array_map(fn($l) => $l['preis'] ?? 0, eintrag_module($e, $E))); }
+function eintrag_titel(array $e, array $E): string { return implode(' + ', array_column(eintrag_module($e, $E), 'name')) ?: 'Termin'; }
+
+// ---------- Zahlung ----------
+function zahlungsart_finden(string $id, array $E): ?array {
+  foreach ($E['zahlungsarten'] as $z) if ($z['id'] === $id) return $z;
+  return null;
+}
+// Gesamtbetrag einer Buchung: Leistungen + Fahrtkosten + Zuschlag der Zahlungsart. Bei PayPal mit Zahlungslink, falls eingerichtet.
+function zahlung_berechnen(float $leistungen, ?string $plz, ?array $za, array $E): array {
+  $fk = $plz ? (fahrtkosten_berechnen($plz, $E)['euro'] ?? 0) : 0;
+  $auf = (float)($za['aufschlag'] ?? 0);
+  $gesamt = round($leistungen + $fk + $auf, 2);
+  $name = preg_replace('/[^A-Za-z0-9]/', '', (string)($E['paypalMe'] ?? ''));
+  return ['art' => $za['id'] ?? null, 'name' => $za['name'] ?? null, 'leistungen' => $leistungen, 'fahrtkosten' => $fk, 'aufschlag' => $auf, 'betrag' => $gesamt,
+    'paypalUrl' => (($za['id'] ?? '') === 'paypal' && $name !== '') ? 'https://paypal.me/' . $name . '/' . number_format($gesamt, 2, '.', '') . 'EUR' : null];
+}
+function eintrag_zahlung(array $e, array $E): array {
+  return zahlung_berechnen(eintrag_preis($e, $E), $e['plz'] ?? null, zahlungsart_finden((string)($e['zahlungsart'] ?? ''), $E), $E);
+}
+
+// Navigation zum Kunden: Absprung in die Karten-App mit der Anfahrtsadresse als Ziel (für Admin-Seite und App).
+// apple = Apple Karten (iPhone, iPad, Mac), geo = Standard-Karten-App auf Android, google = Google Maps im Browser.
+function navigation_fuer(array $e): ?array {
+  $adr = trim((string)($e['kunde']['adresse'] ?? ''));
+  if ($adr === '') return null;
+  $q = rawurlencode($adr);
+  return ['adresse' => $adr,
+    'apple' => 'https://maps.apple.com/?daddr=' . $q . '&dirflg=d',
+    'geo' => 'geo:0,0?q=' . $q,
+    'google' => 'https://www.google.com/maps/dir/?api=1&destination=' . $q . '&travelmode=driving'];
+}
+// Nächster bestätigter Kundentermin: läuft gerade oder beginnt als Nächstes.
+function naechster_termin(array $eintraege, DateTimeImmutable $jetzt): ?array {
+  $tag = $jetzt->format('Y-m-d'); $zeit = $jetzt->format('H:i');
+  $k = array_filter($eintraege, fn($e) => $e['typ'] !== 'blocker' && $e['status'] === 'bestaetigt' && !empty($e['start']) && !empty($e['kunde'])
+    && ($e['datum'] > $tag || ($e['datum'] === $tag && ($e['ende'] ?: $e['start']) > $zeit)));
+  usort($k, fn($a, $b) => [$a['datum'], $a['start']] <=> [$b['datum'], $b['start']]);
+  return $k[0] ?? null;
+}
+
 function fahrtkosten_berechnen(string $plz, array $E): ?array {
   $ziel = plz_koordinaten($plz); $home = plz_koordinaten($E['heimatPlz']);
   if (!$ziel) return null;
@@ -65,13 +127,13 @@ function fahrtkosten_berechnen(string $plz, array $E): ?array {
   return ['km' => $km, 'euro' => round(max(0, $km - $f['freiKm']) * $f['euroProKm'], 2)];
 }
 
-function vorschlaege_berechnen(string $kundenPlz, string $leistungId, array $eintraege, DateTimeImmutable $heute, array $E, ?int $anzahl = null): array {
+// $auswahl: Ergebnis von auswahl_berechnen() – die Termindauer ist die Summe aller gewählten Module.
+function vorschlaege_berechnen(string $kundenPlz, array $auswahl, array $eintraege, DateTimeImmutable $heute, array $E, ?int $anzahl = null): array {
   $ziel = plz_koordinaten($kundenPlz); $home = plz_koordinaten($E['heimatPlz']);
   if (!$ziel) return ['fehler' => 'plz'];
   $entf = dist_km($home, $ziel);
   if ($entf > $E['einsatzradiusKm']) return ['fehler' => 'radius', 'km' => (int)round($entf)];
-  $leistung = leistung_finden($leistungId, $E) ?? $E['leistungen'][0];
-  $dauer = $leistung['dauer']; $kand = [];
+  $dauer = $auswahl['dauer']; $kand = [];
   $proTag = [];
   foreach ($eintraege as $e) if (belegt($e)) $proTag[$e['datum']][] = $e;
 
@@ -87,7 +149,7 @@ function vorschlaege_berechnen(string $kundenPlz, string $leistungId, array $ein
     $mitte = [];
     foreach ($tag as $e) {
       $pos = $e['plz'] ? plz_koordinaten($e['plz']) : null;
-      $mitte[] = ['start' => hm($e['start']), 'ende' => hm($e['ende']) + ($pos ? $E['pufferMin'] : 0), 'pos' => $pos, 'home' => false];
+      $mitte[] = ['start' => hm($e['start']), 'ende' => hm($e['ende']), 'pos' => $pos, 'home' => false];
     }
     usort($mitte, fn($a, $b) => $a['start'] <=> $b['start']);
     $stops = array_merge($stops, $mitte);
@@ -100,9 +162,10 @@ function vorschlaege_berechnen(string $kundenPlz, string $leistungId, array $ein
     for ($s = 0; $s < $n - 1; $s++) {
       $vor = $stops[$s]; $nach = $stops[$s + 1];
       $vorPos = $vor['pos'] ?? $vor['posVor'] ?? $home; $nachPos = $nach['pos'] ?? $nach['posNach'] ?? $home;
-      $frueh = $vor['home'] ? $az['beginn'] + fahr_min($home, $ziel, $E) : $vor['ende'] + fahr_min($vorPos, $ziel, $E);
+      // Vor jedem Termin: Fahrzeit + Puffer, auf halbe Stunde aufgerundet. Die Heimfahrt am Ende braucht keinen Puffer.
+      $frueh = ($vor['home'] ? $az['beginn'] : $vor['ende']) + wege_min($vorPos, $ziel, $E);
       $frueh = (int)(ceil($frueh / 15) * 15);
-      $spaet = $nach['start'] - fahr_min($ziel, $nachPos, $E) - $dauer - ($nach['home'] ? 0 : $E['pufferMin']);
+      $spaet = $nach['start'] - ($nach['home'] ? fahr_min($ziel, $nachPos, $E) : wege_min($ziel, $nachPos, $E)) - $dauer;
       $spaet = min((int)(floor($spaet / 15) * 15), $az['ende'] - $dauer);
       if ($frueh > $spaet) continue;
       $umweg = strasse_km($vorPos, $ziel, $E) + strasse_km($ziel, $nachPos, $E) - strasse_km($vorPos, $nachPos, $E);
@@ -115,5 +178,5 @@ function vorschlaege_berechnen(string $kundenPlz, string $leistungId, array $ein
     if ($bester) $kand[] = $bester;
   }
   usort($kand, fn($a, $b) => ($a['umweg'] <=> $b['umweg']) ?: strcmp($a['datum'], $b['datum']));
-  return ['leistung' => $leistung, 'entfernung' => (int)round($entf), 'fahrtkosten' => fahrtkosten_berechnen($kundenPlz, $E), 'liste' => array_slice($kand, 0, $anzahl ?? $E['anzahlVorschlaege'])];
+  return ['auswahl' => $auswahl, 'entfernung' => (int)round($entf), 'fahrtkosten' => fahrtkosten_berechnen($kundenPlz, $E), 'liste' => array_slice($kand, 0, $anzahl ?? $E['anzahlVorschlaege'])];
 }

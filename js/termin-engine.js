@@ -20,6 +20,8 @@
   }
   function strasseKm(a, b) { return distKm(a, b) * C.umwegFaktor; }
   function fahrMin(a, b) { return Math.ceil(strasseKm(a, b) / C.kmh * 60 / 5) * 5; }
+  // Wegezeit zwischen zwei Stationen: Fahrzeit + Puffer, immer auf die nächste halbe Stunde aufgerundet
+  function wegeMin(a, b) { var r = C.wegeRundungMin || 30; return Math.ceil((fahrMin(a, b) + C.pufferMin) / r) * r; }
 
   // ---------- Zeit- und Datumshilfen ----------
   function hm(str) { var p = str.split(':'); return +p[0] * 60 + +p[1]; }
@@ -65,16 +67,62 @@
     return { km: km, euro: Math.round(euro * 100) / 100 };
   }
 
+  // ---------- Kombination von Leistungsmodulen ----------
+  // Gleiche Logik wie auswahl_berechnen() in api/lib/engine.php: Preis und Dauer sind die Summe der Module.
+  function leistungFinden(id) { return C.leistungen.filter(function (l) { return l.id === id; })[0] || null; }
+  function auswahl(ids) {
+    if (typeof ids === 'string') ids = ids.split(',');
+    ids = (ids || []).filter(function (x, i, a) { return x && a.indexOf(x) === i; });
+    if (!ids.length) return { fehler: 'leer' };
+    for (var i = 0; i < ids.length; i++) if (!leistungFinden(ids[i])) return { fehler: 'unbekannt', id: ids[i] };
+    var liste = C.leistungen.filter(function (l) { return ids.indexOf(l.id) >= 0; });
+    for (i = 0; i < liste.length; i++) {
+      var nm = liste[i].nurMit || [];
+      if (nm.length && !nm.some(function (x) { return ids.indexOf(x) >= 0; })) return { fehler: 'nur_mit', id: liste[i].id, nurMit: nm };
+    }
+    return {
+      leistungen: liste, ids: liste.map(function (l) { return l.id; }),
+      dauer: liste.reduce(function (s, l) { return s + (l.dauer || 0); }, 0),
+      preis: liste.reduce(function (s, l) { return s + (l.preis || 0); }, 0)
+    };
+  }
+  // Module eines gespeicherten Eintrags: Hauptleistung + weitere Module (Feld "extras")
+  function eintragModule(e) {
+    var out = [];
+    [e.leistung].concat(e.extras || []).forEach(function (id) { var l = leistungFinden(id); if (l && out.indexOf(l) < 0) out.push(l); });
+    return out;
+  }
+  function eintragDauer(e) { return eintragModule(e).reduce(function (s, l) { return s + (l.dauer || 0); }, 0) || 60; }
+  function eintragTitel(e) { return eintragModule(e).map(function (l) { return l.name; }).join(' + ') || 'Termin'; }
+
   // ---------- Vorschläge berechnen ----------
   // eintraege: [{ datum:'YYYY-MM-DD', start:'HH:MM', ende:'HH:MM', ganzerTag, plz, typ, status }]
-  function vorschlaege(kundenPlz, leistungId, eintraege, heute) {
+  // ---------- Navigation zum Kunden ----------
+  // Gleiche Logik wie navigation_fuer() und naechster_termin() in api/lib/engine.php
+  function navigation(e) {
+    var adr = e && e.kunde && e.kunde.adresse ? String(e.kunde.adresse).trim() : '';
+    if (!adr) return null;
+    var q = encodeURIComponent(adr);
+    return { adresse: adr, apple: 'https://maps.apple.com/?daddr=' + q + '&dirflg=d', geo: 'geo:0,0?q=' + q,
+      google: 'https://www.google.com/maps/dir/?api=1&destination=' + q + '&travelmode=driving' };
+  }
+  function naechsterTermin(eintraege, jetzt) {
+    var tag = iso(jetzt), zeit = fmt(jetzt.getHours() * 60 + jetzt.getMinutes());
+    return eintraege.filter(function (e) {
+      return e.typ !== 'blocker' && e.status === 'bestaetigt' && e.start && e.kunde && (e.datum > tag || (e.datum === tag && (e.ende || e.start) > zeit));
+    }).sort(function (a, b) { return a.datum < b.datum ? -1 : a.datum > b.datum ? 1 : a.start < b.start ? -1 : 1; })[0] || null;
+  }
+
+  // ids: gewählte Module (Liste oder einzelne ID). Die Termindauer ist die Summe aller Module.
+  function vorschlaege(kundenPlz, ids, eintraege, heute) {
+    var wahl = auswahl(ids && ids.length ? ids : [C.leistungen[0].id]);
+    if (wahl.fehler) return { fehler: 'leistungen', grund: wahl.fehler };
     var ziel = koordinaten(kundenPlz), home = koordinaten(C.heimatPlz);
     if (!ziel) return { fehler: 'plz' };
     var entfernung = distKm(home, ziel);
     if (entfernung > C.einsatzradiusKm) return { fehler: 'radius', km: Math.round(entfernung) };
 
-    var leistung = C.leistungen.filter(function (l) { return l.id === leistungId; })[0] || C.leistungen[0];
-    var dauer = leistung.dauer, kandidaten = [];
+    var dauer = wahl.dauer, kandidaten = [];
 
     for (var i = C.vorlaufTage; i < C.vorlaufTage + C.suchzeitraumTage; i++) {
       var d = new Date(heute); d.setDate(d.getDate() + i);
@@ -87,7 +135,7 @@
       // Stationen: Start zu Hause, belegte Zeiten (Blocker ohne Ort), Ende zu Hause
       var stops = [{ ende: az.beginn, pos: home, home: true }];
       tag.map(function (e) {
-        return { start: hm(e.start), ende: hm(e.ende) + (e.plz ? C.pufferMin : 0), pos: e.plz ? koordinaten(e.plz) : null };
+        return { start: hm(e.start), ende: hm(e.ende), pos: e.plz ? koordinaten(e.plz) : null };
       }).sort(function (a, b) { return a.start - b.start; }).forEach(function (s) { stops.push(s); });
       stops.push({ start: az.ende + 60, pos: home, home: true }); // Rückfahrt darf nach Feierabend enden
 
@@ -99,9 +147,10 @@
       for (s = 0; s < stops.length - 1; s++) {
         var vor = stops[s], nach = stops[s + 1];
         var vorPos = vor.pos || vor.posVor || home, nachPos = nach.pos || nach.posNach || home;
-        var frueh = vor.home ? az.beginn + fahrMin(home, ziel) : vor.ende + fahrMin(vorPos, ziel);
+        // Vor jedem Termin: Fahrzeit + Puffer, auf halbe Stunde aufgerundet. Die Heimfahrt am Ende braucht keinen Puffer.
+        var frueh = (vor.home ? az.beginn : vor.ende) + wegeMin(vorPos, ziel);
         frueh = Math.ceil(frueh / 15) * 15;
-        var spaet = nach.start - fahrMin(ziel, nachPos) - dauer - (nach.home ? 0 : C.pufferMin);
+        var spaet = nach.start - (nach.home ? fahrMin(ziel, nachPos) : wegeMin(ziel, nachPos)) - dauer;
         spaet = Math.min(Math.floor(spaet / 15) * 15, az.ende - dauer);
         if (frueh > spaet) continue;
         var umweg = strasseKm(vorPos, ziel) + strasseKm(ziel, nachPos) - strasseKm(vorPos, nachPos);
@@ -116,7 +165,7 @@
       if (bester) kandidaten.push(bester);
     }
     kandidaten.sort(function (a, b) { return (a.umweg - b.umweg) || (a.datum < b.datum ? -1 : 1); });
-    return { leistung: leistung, entfernung: Math.round(entfernung), fahrtkosten: fahrtkosten(kundenPlz), liste: kandidaten.slice(0, C.anzahlVorschlaege) };
+    return { auswahl: wahl, entfernung: Math.round(entfernung), fahrtkosten: fahrtkosten(kundenPlz), liste: kandidaten.slice(0, C.anzahlVorschlaege) };
   }
 
   // ---------- Demo-Daten ----------
@@ -138,20 +187,23 @@
       var nachbarn = naheplz.filter(function (p) { return distKm(zentrum, PLZ[p]) < 15; });
       var t = az.beginn + 30 + Math.floor(r() * 3) * 30;
       for (var k = 0; k < anzahl; k++) {
-        var l = C.leistungen[Math.floor(r() * C.leistungen.length)];
+        var buchbar = C.leistungen.filter(function (x) { return x.dauer > 0; });
+        var l = buchbar[Math.floor(r() * buchbar.length)];
         if (t + l.dauer > az.ende) break;
         out.push({
           id: 'demo' + (n++), typ: 'buchung', status: r() < 0.25 ? 'offen' : 'bestaetigt',
           datum: iso(d), start: fmt(t), ende: fmt(t + l.dauer), plz: nachbarn[Math.floor(r() * nachbarn.length)], leistung: l.id,
-          kunde: { name: VORNAMEN[Math.floor(r() * 10)] + ' (Beispiel)', pferd: PFERDE[Math.floor(r() * 10)] }
+          kunde: { name: VORNAMEN[Math.floor(r() * 10)] + ' (Beispiel)', pferd: PFERDE[Math.floor(r() * 10)], adresse: 'Beispielweg 1, ' + nachbarn[0] + ' Beispielort' }
         });
-        t += l.dauer + C.pufferMin + 45 + Math.floor(r() * 3) * 30;
+        t += l.dauer + 60 + Math.floor(r() * 3) * 30;
       }
     }
     return out;
   }
 
   window.TerminEngine = {
+    navigation: navigation, naechsterTermin: naechsterTermin,
+    auswahl: auswahl, eintragModule: eintragModule, eintragDauer: eintragDauer, eintragTitel: eintragTitel,
     koordinaten: koordinaten, distKm: distKm, vorschlaege: vorschlaege, fahrtkosten: fahrtkosten, demoEintraege: demoEintraege,
     arbeitszeit: arbeitszeit, istFeiertag: istFeiertag, hm: hm, fmt: fmt, iso: iso, vonIso: vonIso, config: C
   };

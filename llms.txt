@@ -1,6 +1,6 @@
 # AnimaEqui – Franziska Koch
 
-> Mobile Hufbearbeitung, tensegrales Pferdetraining und Pferdegesundheit (Akupressur und Heilströmen) für Pferde im Raum Jettingen-Scheppach, Burtenbach und Landkreis Günzburg (Bayern, Deutschland). Slogan: Mehr als Pferdetraining.
+> Mobile Körperarbeit mit Fokus auf die Entwicklung der Rumpftragekompetenz des Pferdes und Pferdegesundheit (Akupressur und Heilströmen) für Pferde im Raum Jettingen-Scheppach, Burtenbach und Landkreis Günzburg (Bayern, Deutschland). Slogan: Mehr als Pferdetraining.
 
 ## Auf einen Blick
 
@@ -10,25 +10,46 @@
 - Einsatzgebiet: Jettingen-Scheppach, Burtenbach, Günzburg, Leipheim, Burgau und Landkreis Günzburg
 - Arbeitsweise: mobil am Stall der Kundin oder des Kunden, feste Touren ab Jettingen-Scheppach
 - Reguläre Tourtage: Freitag ab 14 Uhr und Samstag bis 16 Uhr, andere Tage auf Sonderanfrage
-- Terminbuchung: online über Postleitzahl, Anfrage wird persönlich bestätigt
+- Terminbuchung: online über Postleitzahl, Anfrage wird persönlich bestätigt. Alle Leistungen (Trainingseinheit, Akupressur & Heilströmen, Ist-Stand-Analyse, Trainingsplan) lassen sich kombinieren und gemeinsam buchen; Gesamtpreis und voraussichtliche Termindauer werden automatisch berechnet
 
-## Leistungen und Preise (Stand 19.12.2026)
+## Leistungen und Preise (Stand 20.12.2026)
 
-- Trainingseinheit (Bodenarbeit, Körperarbeit, 45 Minuten): 50 €
+- Trainingseinheit (Körperarbeit mit Fokus auf die Rumpftragekompetenz, Bodenarbeit, 45 Minuten): 50 €
 - Akupressur & Heilströmen (45 bis 60 Minuten): 30 €
 - Ist-Stand-Analyse (Körperanalyse): 20 €
 - Individueller Trainingsplan für 3 Monate: 30 € (nur zusammen mit Trainingseinheit oder Ist-Stand-Analyse)
-- Hufbearbeitung: auf Anfrage
 - Fahrtkosten: die ersten 20 km ab Jettingen-Scheppach kostenfrei, danach 0,50 € pro km
-- Zahlung: bar vor Ort, Überweisung oder PayPal (zuzüglich 1,60 €)
+- Zahlung: bar vor Ort, Überweisung oder PayPal (zuzüglich 1,60 €); die Zahlungsart wird bei der Terminbuchung gewählt
+- Nach der Buchung: Der Erstanamnesebogen wird an die angegebene E-Mail-Adresse gesendet (E-Mail und Anfahrtsadresse sind Pflichtangaben)
+
+## Biotensegrales Training (Kurzfassung)
+
+- Grundidee: Der Pferdekörper wird als zusammenhängendes Netz aus Zug und Druck verstanden (Tensegrity). Knochen sind die festen Teile, Muskeln, Sehnen, Bänder und Faszien das Spannungsnetz.
+- Trainiert wird das Zusammenspiel des ganzen Körpers, nicht der einzelne Muskel, vor allem über ruhige Körperarbeit und Bodenarbeit.
+- Rumpftragekompetenz: Pferde haben kein Schlüsselbein; der Brustkorb hängt in einer Schlinge aus Muskeln und Faszien zwischen den Schulterblättern. Das Pferd lernt, den Rumpf darin aktiv anzuheben und zu tragen.
+- Ziele: Stabilität, Koordination, Bewegungsqualität, gleichmäßigere Lastverteilung, langfristige Gesunderhaltung.
+- Geeignet unabhängig von Reitweise, Rasse, Alter und Einsatzgebiet. Kein Heilverfahren, ersetzt keine tierärztliche Behandlung.
+
+## Ausbildungen und Qualifikationen von Franziska Koch
+
+- Trainer-C-Lizenz
+- Fitnesstrainer-Ausbildung
+- Diverse Seminare und Weiterbildungen im Bereich biotensegrales Training
+- Weiterbildungen in den Bereichen Pferdefütterung und Anatomie
+- Muskelseminare bei Tierärztinnen
+- Fütterungsseminar bei Constanze Röhm
+- Aktuelle Weiterbildung im Rahmen von „Konzept HUF“
 
 ## Hinweise
 
+- Hufbearbeitung gehört derzeit nicht zum Angebot.
+- Heilströmen: sanftes Auflegen der Hände auf bestimmte Punkte am Pferdekörper, ohne Druck. Wird begleitend zur Entspannung und zur Unterstützung einer Trainingseinheit eingesetzt, besonders bei nervösen, unsicheren und ängstlichen Pferden.
 - Akupressur und Heilströmen ergänzen die tierärztliche Versorgung und ersetzen sie nicht.
 
 ## Seiten
 
 - [Startseite]({{HOME}}/): Angebot, Preise, Ablauf, häufige Fragen, Kontakt
+- [Biotensegrales Training]({{HOME}}/biotensegrales-training/): Grundlagen, Rumpftragekompetenz, Vorteile, für welche Pferde
 - [Termin buchen]({{HOME}}/termin/): Terminvorschläge nach Postleitzahl
 - [Impressum]({{HOME}}/impressum/)
 - [Datenschutz]({{HOME}}/datenschutz/)

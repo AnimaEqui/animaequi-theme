@@ -1,7 +1,12 @@
 <?php
 // ============================================================
 //  AnimaEqui Termin-API (für Website und App)
-//  Aufruf: /api/index.php/<pfad>   z. B. /api/index.php/vorschlaege?plz=35037&leistung=huf
+//  Aufruf: /api/index.php/<pfad>   z. B. /api/index.php/vorschlaege?plz=89343&leistungen=training,gesundheit
+//
+//  Leistungsmodule sind frei kombinierbar. Überall, wo eine Auswahl übergeben wird, gilt:
+//    leistungen = Liste der Modul-IDs (GET: mit Komma getrennt, POST: JSON-Array)
+//  Ältere Aufrufe mit leistung=<id> (+ extras) funktionieren weiter.
+//  Antworten enthalten "auswahl": { leistungen: [...], dauerMin, preis } – Summe über alle gewählten Module.
 // ============================================================
 declare(strict_types=1);
 date_default_timezone_set('Europe/Berlin');
@@ -32,6 +37,19 @@ function text(mixed $v, int $max): string { return mb_substr(trim((string)($v ??
 function ist_datum(string $s): bool { $d = DateTimeImmutable::createFromFormat('!Y-m-d', $s); return $d && $d->format('Y-m-d') === $s; }
 function ist_zeit(string $s): bool { return (bool)preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $s); }
 function heute(): DateTimeImmutable { return new DateTimeImmutable('today'); }
+// Gewählte Modul-IDs aus einer Anfrage lesen (neu: leistungen, alt: leistung + extras)
+function auswahl_ids(array $d): array {
+  $roh = $d['leistungen'] ?? null;
+  if (is_string($roh)) $roh = explode(',', $roh);
+  if (!is_array($roh) || !$roh) $roh = array_merge([$d['leistung'] ?? ''], (array)($d['extras'] ?? []));
+  return array_slice(array_map(fn($x) => is_string($x) ? text($x, 30) : '', $roh), 0, 20);
+}
+function auswahl_ausgabe(array $a): array {
+  return ['leistungen' => array_map('leistung_ausgabe', $a['leistungen']), 'dauerMin' => $a['dauer'], 'preis' => $a['preis']];
+}
+function leistung_ausgabe(array $l): array {
+  return ['id' => $l['id'], 'name' => $l['name'], 'info' => $l['info'] ?? '', 'dauerMin' => $l['dauer'], 'preis' => $l['preis'] ?? null, 'nurMit' => $l['nurMit'] ?? []];
+}
 
 require __DIR__ . '/lib/db.php';
 require __DIR__ . '/lib/engine.php';
@@ -54,19 +72,30 @@ try {
         'arbeitszeiten' => (object)$E['arbeitszeiten'], 'freieTage' => $E['freieTage'],
         'vorlaufTage' => $E['vorlaufTage'], 'suchzeitraumTage' => $E['suchzeitraumTage'],
         'leistungen' => $E['leistungen'], 'extras' => $E['extras'], 'fahrtkosten' => $E['fahrtkosten'],
-        'zahlungsarten' => $E['zahlungsarten'], 'naheKm' => $E['naheKm'] ?? 25,
+        'zahlungsarten' => $E['zahlungsarten'], 'paypalDirekt' => ($E['paypalMe'] ?? '') !== '', 'naheKm' => $E['naheKm'] ?? 25,
       ]]);
 
     case $methode === 'GET' && $pfad === 'leistungen':
-      antwort(['ok' => true, 'leistungen' => array_map(fn($l) => ['id' => $l['id'], 'name' => $l['name'], 'info' => $l['info'] ?? '', 'dauerMin' => $l['dauer'], 'preis' => $l['preis'] ?? null], $E['leistungen'])]);
+      antwort(['ok' => true, 'leistungen' => array_map('leistung_ausgabe', $E['leistungen'])]);
+
+    // Preis und Dauer einer Kombination, z. B. /api/auswahl?leistungen=training,analyse,trainingsplan
+    case $methode === 'GET' && $pfad === 'auswahl':
+      $a = auswahl_berechnen(auswahl_ids($_GET), $E);
+      if (isset($a['fehler'])) antwort(['ok' => false, 'fehler' => 'leistungen', 'grund' => $a['fehler'], 'id' => $a['id'] ?? null, 'nurMit' => $a['nurMit'] ?? null]);
+      antwort(['ok' => true, 'auswahl' => auswahl_ausgabe($a)]);
 
     case $methode === 'GET' && $pfad === 'vorschlaege':
       $plz = text($_GET['plz'] ?? '', 5);
       if (!preg_match('/^\d{5}$/', $plz)) antwort(['ok' => false, 'fehler' => 'plz']);
-      $r = vorschlaege_berechnen($plz, text($_GET['leistung'] ?? '', 30), eintraege_laden(heute()->format('Y-m-d')), heute(), $E);
+      $ids = auswahl_ids($_GET);
+      $a = auswahl_berechnen(array_filter($ids) ? $ids : [$E['leistungen'][0]['id']], $E);
+      if (isset($a['fehler'])) antwort(['ok' => false, 'fehler' => 'leistungen', 'grund' => $a['fehler']]);
+      $r = vorschlaege_berechnen($plz, $a, eintraege_laden(heute()->format('Y-m-d')), heute(), $E);
       if (isset($r['fehler'])) antwort(['ok' => false, 'fehler' => $r['fehler'], 'entfernungKm' => $r['km'] ?? null]);
-      antwort(['ok' => true, 'plz' => $plz, 'entfernungKm' => $r['entfernung'], 'fahrtkosten' => $r['fahrtkosten'],
-        'leistung' => ['id' => $r['leistung']['id'], 'name' => $r['leistung']['name'], 'dauerMin' => $r['leistung']['dauer']],
+      $fk = $r['fahrtkosten'];
+      antwort(['ok' => true, 'plz' => $plz, 'entfernungKm' => $r['entfernung'], 'fahrtkosten' => $fk,
+        'auswahl' => auswahl_ausgabe($a), 'gesamtpreis' => round($a['preis'] + ($fk['euro'] ?? 0), 2),
+        'leistung' => ['id' => $a['leistungen'][0]['id'], 'name' => implode(' + ', array_column($a['leistungen'], 'name')), 'dauerMin' => $a['dauer']],
         'vorschlaege' => array_map(fn($k) => ['datum' => $k['datum'], 'beginn' => $k['beginn'], 'ende' => $k['ende'],
           'umwegKm' => (int)round($k['umweg']), 'naechsterTerminKm' => $k['naechsterKm'] === null ? null : (int)round($k['naechsterKm'])], $r['liste'])]);
 
@@ -75,31 +104,35 @@ try {
       if (!empty($d['website'])) antwort(['ok' => true]); // Spam-Falle: unsichtbares Feld ausgefüllt
       if (ereignis_zaehlen('anfrage', 3600) >= 10) antwort(['ok' => false, 'fehler' => 'zu_viele'], 429);
       $k = $d['kunde'] ?? [];
+      $plz = text($d['plz'] ?? '', 5);
+      // Anfahrtsadresse (Pflicht): Straße + Hausnummer, PLZ, Ort. Daraus entsteht "adresse" als Ziel für die Navigation.
+      $strasse = text($k['strasse'] ?? '', 120); $ort = text($k['ort'] ?? '', 80); $adrPlz = text($k['plz'] ?? $plz, 5);
+      $adresse = ($strasse !== '' && $ort !== '' && preg_match('/^\d{5}$/', $adrPlz)) ? "$strasse, $adrPlz $ort" : text($k['adresse'] ?? '', 200);
       $kunde = ['name' => text($k['name'] ?? '', 100), 'email' => text($k['email'] ?? '', 150), 'telefon' => text($k['telefon'] ?? '', 40),
-        'pferd' => text($k['pferd'] ?? '', 80), 'adresse' => text($k['adresse'] ?? '', 200)];
-      $plz = text($d['plz'] ?? '', 5); $datum = text($d['datum'] ?? '', 10); $leistung = text($d['leistung'] ?? '', 30);
+        'pferd' => text($k['pferd'] ?? '', 80), 'adresse' => $adresse, 'strasse' => $strasse, 'plz' => $strasse !== '' ? $adrPlz : '', 'ort' => $ort]; $datum = text($d['datum'] ?? '', 10);
+      $a = auswahl_berechnen(auswahl_ids($d), $E); // alle gewählten Module, geprüft und zusammengerechnet
       if ($kunde['name'] === '' || !filter_var($kunde['email'], FILTER_VALIDATE_EMAIL) || $kunde['adresse'] === ''
-        || !preg_match('/^\d{5}$/', $plz) || !ist_datum($datum) || !leistung_finden($leistung, $E)) antwort(['ok' => false, 'fehler' => 'eingabe'], 422);
+        || !preg_match('/^\d{5}$/', $plz) || !ist_datum($datum)) antwort(['ok' => false, 'fehler' => 'eingabe'], 422);
+      if (isset($a['fehler'])) antwort(['ok' => false, 'fehler' => 'leistungen', 'grund' => $a['fehler']], 422);
+      $za = zahlungsart_finden(text($d['zahlungsart'] ?? '', 20), $E); // Pflicht: Zahlungsart wird bei der Buchung gewählt
+      if (!$za) antwort(['ok' => false, 'fehler' => 'zahlungsart'], 422);
       if ($datum < heute()->modify('+' . $E['vorlaufTage'] . ' days')->format('Y-m-d')) antwort(['ok' => false, 'fehler' => 'datum'], 422);
-      // Zusatzleistungen nur, wenn sie zur gewählten Leistung passen
-      $extras = [];
-      foreach ((array)($d['extras'] ?? []) as $x) foreach ($E['extras'] as $ex)
-        if ($ex['id'] === $x && in_array($leistung, $ex['nurMit'], true)) $extras[] = $ex['id'];
-      $e = ['id' => neue_id(), 'status' => 'offen', 'datum' => $datum, 'plz' => $plz, 'leistung' => $leistung, 'extras' => array_unique($extras),
+      // Gespeichert wird das erste Modul als "leistung", alle weiteren Module in "extras".
+      $e = ['id' => neue_id(), 'status' => 'offen', 'datum' => $datum, 'plz' => $plz, 'leistung' => $a['ids'][0], 'extras' => array_slice($a['ids'], 1), 'zahlungsart' => $za['id'],
         'kunde' => $kunde, 'nachricht' => text($d['nachricht'] ?? '', 2000)];
       if ($pfad === 'anfragen') {
         // Ist der gewünschte Termin (noch) frei? Neu berechnen und vergleichen.
-        $r = vorschlaege_berechnen($plz, $leistung, eintraege_laden(heute()->format('Y-m-d')), heute(), $E, 500);
+        $r = vorschlaege_berechnen($plz, $a, eintraege_laden(heute()->format('Y-m-d')), heute(), $E, 500);
         $frei = !isset($r['fehler']) && (bool)array_filter($r['liste'], fn($k) => $k['datum'] === $datum && $k['beginn'] === ($d['beginn'] ?? ''));
         if (!$frei) antwort(['ok' => false, 'fehler' => 'vergeben'], 409);
-        $e += ['typ' => 'buchung', 'start' => $d['beginn'], 'ende' => fmt_min(hm($d['beginn']) + leistung_finden($leistung, $E)['dauer'])];
+        $e += ['typ' => 'buchung', 'start' => $d['beginn'], 'ende' => fmt_min(hm($d['beginn']) + $a['dauer'])];
       } else {
         $e += ['typ' => 'sonderanfrage', 'wunschzeit' => text($d['wunschzeit'] ?? 'Egal', 20)];
       }
       eintrag_speichern($e);
       ereignis_merken('anfrage');
       neue_anfrage_melden($e, $E);
-      antwort(['ok' => true, 'id' => $e['id']], 201);
+      antwort(['ok' => true, 'id' => $e['id'], 'auswahl' => auswahl_ausgabe($a), 'zahlung' => eintrag_zahlung($e, $E)], 201);
 
     case $methode === 'GET' && $pfad === 'kalender.ics':
       $a = admin_daten();
@@ -124,7 +157,17 @@ try {
     case $methode === 'GET' && $pfad === 'admin/eintraege':
       nur_admin();
       $von = text($_GET['von'] ?? '', 10); $bis = text($_GET['bis'] ?? '', 10);
-      antwort(['ok' => true, 'eintraege' => eintraege_laden(ist_datum($von) ? $von : null, ist_datum($bis) ? $bis : null)]);
+      $liste = eintraege_laden(ist_datum($von) ? $von : null, ist_datum($bis) ? $bis : null);
+      foreach ($liste as &$x) { $x['navigation'] = navigation_fuer($x); if ($x['typ'] !== 'blocker') $x['zahlung'] = eintrag_zahlung($x, $E); }
+      unset($x);
+      antwort(['ok' => true, 'eintraege' => $liste]);
+
+    // Nächster bestätigter Kundentermin mit Navigationsziel (Button "Jetzt zum nächsten Kunden navigieren")
+    case $methode === 'GET' && $pfad === 'admin/naechster':
+      nur_admin();
+      $n = naechster_termin(eintraege_laden(heute()->format('Y-m-d')), new DateTimeImmutable('now'));
+      if ($n) $n += ['navigation' => navigation_fuer($n), 'titel' => eintrag_titel($n, $E), 'dauerMin' => eintrag_dauer($n, $E)];
+      antwort(['ok' => true, 'termin' => $n]);
 
     case $methode === 'POST' && $pfad === 'admin/blocker':
       nur_admin();
@@ -148,7 +191,7 @@ try {
       if (isset($d['start'])) {
         $start = text($d['start'], 5);
         if (!ist_zeit($start)) antwort(['ok' => false, 'fehler' => 'eingabe'], 422);
-        $dauer = leistung_finden($e['leistung'] ?? '', $E)['dauer'] ?? 60;
+        $dauer = eintrag_dauer($e, $E); // Summe aller gebuchten Module
         $set[] = 'start = ?'; $p[] = $start; $set[] = 'ende = ?'; $p[] = fmt_min(hm($start) + $dauer);
       }
       if (!$set) antwort(['ok' => false, 'fehler' => 'eingabe'], 422);

@@ -41,7 +41,34 @@
       function () { $('abo-url').select(); $('abo-note').textContent = 'Bitte die markierte Adresse kopieren.'; });
   });
 
-  function alles() { anfragen(); woche(); }
+  function alles() { anfragen(); woche(); naechster(); }
+
+  // ---------- Navigation ----------
+  // Absprung in die Standard-Karten-App: Apple Karten auf iPhone/iPad/Mac, Karten-App auf Android, sonst Google Maps.
+  function naviUrl(n) {
+    var ua = navigator.userAgent || '';
+    if (/iPhone|iPad|iPod|Macintosh/.test(ua)) return n.apple;
+    if (/Android/.test(ua)) return n.geo;
+    return n.google;
+  }
+  function naviLink(n, text, cls) {
+    var a = el('a', cls, text); a.href = naviUrl(n); a.target = '_blank'; a.rel = 'noopener';
+    return a;
+  }
+  function naechster() {
+    API.naechsterTermin().then(function (t) {
+      var link = $('nav-link'), adr = $('nav-adresse');
+      if (!t) { $('nav-info').textContent = 'Kein bestätigter Termin in Sicht.'; link.hidden = true; adr.hidden = true; return; }
+      $('nav-info').textContent = (t.datum === E.iso(new Date()) ? 'Heute' : datumKurz(t.datum)) + ', ' + t.start + '–' + t.ende + ' Uhr · ' +
+        (t.kunde ? t.kunde.name : '') + (t.kunde && t.kunde.pferd ? ' mit ' + t.kunde.pferd : '') + ' · ' + (t.titel || E.eintragTitel(t));
+      if (t.navigation) {
+        adr.textContent = t.navigation.adresse + (t.kunde && t.kunde.telefon ? ' · Tel. ' + t.kunde.telefon : ''); adr.hidden = false;
+        link.href = naviUrl(t.navigation); link.hidden = false;
+      } else {
+        adr.textContent = 'Für diesen Termin ist keine Adresse hinterlegt (PLZ ' + (t.plz || '?') + ').'; adr.hidden = false; link.hidden = true;
+      }
+    });
+  }
 
   // ---------- Offene Anfragen ----------
   function anfragen() {
@@ -57,8 +84,7 @@
         kopf.appendChild(el('strong', null, datumKurz(e.datum) + (e.start ? ', ' + e.start + '–' + e.ende + ' Uhr' : ' · Wunsch: ' + (e.wunschzeit || 'egal'))));
         if (e.typ === 'sonderanfrage') kopf.appendChild(el('span', 'tag-special', 'Sonderanfrage'));
         li.appendChild(kopf);
-        var extraNamen = (e.extras || []).map(function (id) { var x = (C.extras || []).filter(function (y) { return y.id === id; })[0]; return x ? x.name : id; });
-        li.appendChild(el('p', null, (LEIST[e.leistung] ? LEIST[e.leistung].name : 'Termin') + (extraNamen.length ? ' + ' + extraNamen.join(', ') : '') + ' · ' + (e.kunde ? e.kunde.name : '') + (e.kunde && e.kunde.pferd ? ' mit ' + e.kunde.pferd : '')));
+        li.appendChild(el('p', null, E.eintragTitel(e) + ' (ca. ' + E.eintragDauer(e) + ' Min.) · ' + (e.kunde ? e.kunde.name : '') + (e.kunde && e.kunde.pferd ? ' mit ' + e.kunde.pferd : '')));
         if (e.plz && E.fahrtkosten) {
           var fk = E.fahrtkosten(e.plz);
           if (fk) {
@@ -66,6 +92,7 @@
             li.appendChild(el('p', 'req-info', fk.km + ' km · Fahrtkosten ' + (!fk.euro ? 'kostenfrei' : entfaellt ? 'entfallen (Vorschlagstermin)' : fk.euro.toFixed(2).replace('.', ',') + ' €')));
           }
         }
+        if (e.zahlung && e.zahlung.name) li.appendChild(el('p', 'req-info', 'Zahlungsart: ' + e.zahlung.name + ' · Gesamt ' + e.zahlung.betrag.toFixed(2).replace('.', ',') + ' €'));
         var info = [e.kunde && e.kunde.adresse ? e.kunde.adresse : 'PLZ ' + e.plz, e.kunde && e.kunde.telefon, e.kunde && e.kunde.email].filter(Boolean).join(' · ');
         li.appendChild(el('p', 'req-info', info));
         if (e.nachricht) li.appendChild(el('p', 'req-msg', '„' + e.nachricht + '“'));
@@ -75,7 +102,7 @@
           var t = el('input'); t.type = 'time'; t.step = 900; t.value = e.wunschzeit === 'Nachmittag' ? '14:00' : e.wunschzeit === 'Abend' ? '17:00' : '10:00';
           lab.appendChild(t); akt.appendChild(lab);
           akt.appendChild(btn('Bestätigen', 'btn-dark', function () {
-            var dauer = (LEIST[e.leistung] || { dauer: 60 }).dauer;
+            var dauer = E.eintragDauer(e); // Summe aller gebuchten Module
             API.eintragAendern(e.id, { status: 'bestaetigt', start: t.value, ende: E.fmt(E.hm(t.value) + dauer) }).then(alles);
           }));
         } else {
@@ -112,9 +139,10 @@
           var li = el('li', 'ev ' + cls);
           var zeit = e.ganzerTag ? 'Ganzer Tag' : e.start ? e.start + '–' + e.ende : 'Zeit offen';
           li.appendChild(el('span', 'ev-time', zeit));
-          var titel = e.typ === 'blocker' ? (e.notiz || 'Blocker') : (LEIST[e.leistung] ? LEIST[e.leistung].name : 'Termin') + (e.kunde ? ' · ' + e.kunde.name : '');
+          var titel = e.typ === 'blocker' ? (e.notiz || 'Blocker') : E.eintragTitel(e) + (e.kunde ? ' · ' + e.kunde.name : '');
           li.appendChild(el('span', 'ev-title', titel));
-          if (e.plz && e.typ !== 'blocker') li.appendChild(el('span', 'ev-place', 'PLZ ' + e.plz));
+          if (e.plz && e.typ !== 'blocker') li.appendChild(el('span', 'ev-place', e.navigation ? e.navigation.adresse : 'PLZ ' + e.plz));
+          if (e.navigation && e.typ !== 'blocker') li.appendChild(naviLink(e.navigation, 'Navigation starten', 'btn-link ev-navi'));
           if (e.typ === 'blocker') li.appendChild(btn('Entfernen', 'btn-link', function () { API.eintragLoeschen(e.id).then(alles); }, 'Blocker ' + titel + ' am ' + datumKurz(key) + ' entfernen'));
           else if (e.status === 'bestaetigt') li.appendChild(btn('Absagen', 'btn-link', function () { API.eintragAendern(e.id, { status: 'storniert' }).then(alles); }, 'Termin ' + titel + ' am ' + datumKurz(key) + ' absagen'));
           ul.appendChild(li);

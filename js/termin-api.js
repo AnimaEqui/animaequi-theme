@@ -6,13 +6,15 @@
 //  Im echten Betrieb ersetzt ein Server diese Datei 1:1:
 //
 //  Öffentlich
-//    GET    /api/index.php/leistungen
-//    GET    /api/index.php/vorschlaege?plz=12345&leistung=training
+//    GET    /api/index.php/leistungen                Leistungsmodule (frei kombinierbar)
+//    GET    /api/index.php/auswahl?leistungen=training,analyse        Preis und Dauer einer Kombination
+//    GET    /api/index.php/vorschlaege?plz=12345&leistungen=training,analyse
 //    POST   /api/index.php/anfragen                 Terminanfrage zu einem Vorschlag
 //    POST   /api/index.php/sonderanfragen           Wunschtermin außerhalb der Arbeitszeiten
 //  Admin (mit Login)
 //    POST   /api/index.php/admin/login
-//    GET    /api/index.php/admin/eintraege?von=…&bis=…
+//    GET    /api/index.php/admin/eintraege?von=…&bis=…   je Eintrag mit "navigation" (Ziel für die Karten-App)
+//    GET    /api/index.php/admin/naechster          nächster bestätigter Kundentermin mit Navigationsziel
 //    POST   /api/index.php/admin/blocker
 //    PATCH  /api/index.php/admin/eintraege/:id      bestätigen, ablehnen, Uhrzeit setzen
 //    DELETE /api/index.php/admin/eintraege/:id
@@ -38,20 +40,38 @@
 
   function istAdmin() { try { return sessionStorage.getItem('animaequi-admin') === '1' || !!window.__adminDemo; } catch (e) { return !!window.__adminDemo; } }
   function nurAdmin() { if (!istAdmin()) throw new Error('Nicht angemeldet'); }
+  // Gesamtbetrag wie zahlung_berechnen() in api/lib/engine.php
+  function zahlung(w, plz, artId) {
+    var za = (C.zahlungsarten || []).filter(function (z) { return z.id === artId; })[0] || null;
+    var fk = (E.fahrtkosten(plz) || { euro: 0 }).euro, auf = za && za.aufschlag || 0;
+    var betrag = Math.round((w.preis + fk + auf) * 100) / 100;
+    return { art: za && za.id, name: za && za.name, leistungen: w.preis, fahrtkosten: fk, aufschlag: auf, betrag: betrag,
+      paypalUrl: za && za.id === 'paypal' && C.paypalMe ? 'https://paypal.me/' + C.paypalMe + '/' + betrag.toFixed(2) + 'EUR' : null };
+  }
+  // Anfahrtsadresse aus Straße, PLZ und Ort zusammensetzen (wie auf dem Server)
+  function adresseBauen(k) { if (k && k.strasse && k.ort) k.adresse = k.strasse + ', ' + (k.plz || '') + ' ' + k.ort; }
+  // Gleiche Form wie die Antworten der PHP-API
+  function leistungAusgabe(l) { return { id: l.id, name: l.name, info: l.info || '', dauerMin: l.dauer, preis: l.preis, nurMit: l.nurMit || [] }; }
+  function auswahlAusgabe(a) { return { leistungen: a.leistungen.map(leistungAusgabe), dauerMin: a.dauer, preis: a.preis }; }
 
   var Lokal = {
     bereit: function () { return ok(true); },
     // ---------- Öffentlich ----------
     leistungen: function () {
-      return ok(C.leistungen.map(function (l) { return { id: l.id, name: l.name, info: l.info || '', dauerMin: l.dauer, preis: l.preis }; }));
+      return ok(C.leistungen.map(leistungAusgabe));
     },
 
-    vorschlaege: function (plz, leistungId) {
-      var r = E.vorschlaege(plz, leistungId, laden().eintraege, heute);
+    auswahl: function (ids) {
+      var a = E.auswahl(ids);
+      return ok(a.fehler ? { ok: false, fehler: 'leistungen', grund: a.fehler } : { ok: true, auswahl: auswahlAusgabe(a) });
+    },
+
+    vorschlaege: function (plz, ids) {
+      var r = E.vorschlaege(plz, ids, laden().eintraege, heute);
       if (r.fehler) return ok({ ok: false, fehler: r.fehler, entfernungKm: r.km || null });
       return ok({
         ok: true, plz: plz, entfernungKm: r.entfernung, fahrtkosten: r.fahrtkosten,
-        leistung: { id: r.leistung.id, name: r.leistung.name, dauerMin: r.leistung.dauer },
+        auswahl: auswahlAusgabe(r.auswahl), gesamtpreis: r.auswahl.preis + (r.fahrtkosten ? r.fahrtkosten.euro : 0),
         vorschlaege: r.liste.map(function (k) {
           return { datum: k.datum, beginn: k.start, ende: k.ende, umwegKm: Math.round(k.umweg),
             naechsterTerminKm: k.naechsterKm == null ? null : Math.round(k.naechsterKm) };
@@ -60,19 +80,27 @@
     },
 
     anfrageSenden: function (a) {
-      var d = laden();
-      var e = { id: neueId(), typ: 'buchung', status: 'offen', datum: a.datum, start: a.beginn, ende: a.ende,
-        plz: a.plz, leistung: a.leistung, extras: a.extras || [], kunde: a.kunde, nachricht: a.nachricht || '', erstellt: new Date().toISOString() };
+      adresseBauen(a.kunde);
+      var d = laden(), w = E.auswahl(a.leistungen);
+      if (w.fehler) return ok({ ok: false, fehler: 'leistungen' });
+      var zl = zahlung(w, a.plz, a.zahlungsart);
+      if (!zl.art) return ok({ ok: false, fehler: 'zahlungsart' });
+      var e = { id: neueId(), typ: 'buchung', status: 'offen', datum: a.datum, start: a.beginn, ende: E.fmt(E.hm(a.beginn) + w.dauer),
+        plz: a.plz, leistung: w.ids[0], extras: w.ids.slice(1), zahlungsart: zl.art, zahlung: zl, kunde: a.kunde, nachricht: a.nachricht || '', erstellt: new Date().toISOString() };
       d.eintraege.push(e); speichern(d);
-      return ok({ ok: true, id: e.id });
+      return ok({ ok: true, id: e.id, zahlung: zl });
     },
 
     sonderanfrageSenden: function (a) {
-      var d = laden();
+      adresseBauen(a.kunde);
+      var d = laden(), w = E.auswahl(a.leistungen);
+      if (w.fehler) return ok({ ok: false, fehler: 'leistungen' });
+      var zl = zahlung(w, a.plz, a.zahlungsart);
+      if (!zl.art) return ok({ ok: false, fehler: 'zahlungsart' });
       var e = { id: neueId(), typ: 'sonderanfrage', status: 'offen', datum: a.datum, wunschzeit: a.wunschzeit,
-        plz: a.plz, leistung: a.leistung, extras: a.extras || [], kunde: a.kunde, nachricht: a.nachricht || '', erstellt: new Date().toISOString() };
+        plz: a.plz, leistung: w.ids[0], extras: w.ids.slice(1), zahlungsart: zl.art, zahlung: zl, kunde: a.kunde, nachricht: a.nachricht || '', erstellt: new Date().toISOString() };
       d.eintraege.push(e); speichern(d);
-      return ok({ ok: true, id: e.id });
+      return ok({ ok: true, id: e.id, zahlung: zl });
     },
 
     // ---------- Admin ----------
@@ -87,7 +115,16 @@
 
     eintraege: function (von, bis) {
       nurAdmin();
-      return ok(kopie(laden().eintraege.filter(function (e) { return (!von || e.datum >= von) && (!bis || e.datum <= bis); })));
+      return ok(kopie(laden().eintraege.filter(function (e) { return (!von || e.datum >= von) && (!bis || e.datum <= bis); }))
+        .map(function (e) { e.navigation = E.navigation(e); return e; }));
+    },
+
+    naechsterTermin: function () {
+      nurAdmin();
+      var n = E.naechsterTermin(laden().eintraege, new Date());
+      if (!n) return ok(null);
+      n = kopie(n); n.navigation = E.navigation(n); n.titel = E.eintragTitel(n); n.dauerMin = E.eintragDauer(n);
+      return ok(n);
     },
 
     blockerAnlegen: function (b) {
@@ -119,7 +156,6 @@
     // Kalenderdatei (iCalendar) mit allen belegten Zeiten – zum Import in Apple/Google/Outlook
     icsExport: function () {
       nurAdmin();
-      var namen = {}; C.leistungen.forEach(function (l) { namen[l.id] = l.name; });
       function dt(datum, zeit) { return datum.replace(/-/g, '') + 'T' + zeit.replace(':', '') + '00'; }
       function esc(s) { return String(s || '').replace(/[\\,;]/g, function (c) { return '\\' + c; }).replace(/\n/g, '\\n'); }
       var z = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//AnimaEqui//Termine//DE', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:AnimaEqui Termine', 'X-WR-TIMEZONE:Europe/Berlin'];
@@ -127,7 +163,7 @@
       laden().eintraege.forEach(function (e) {
         if (e.status === 'abgelehnt' || !e.start) return;
         var titel = e.typ === 'blocker' ? (e.notiz || 'Blocker') :
-          (e.status === 'offen' ? '[Anfrage] ' : '') + (namen[e.leistung] || 'Termin') + (e.kunde ? ' – ' + e.kunde.name : '');
+          (e.status === 'offen' ? '[Anfrage] ' : '') + E.eintragTitel(e) + (e.kunde ? ' – ' + e.kunde.name : '');
         z.push('BEGIN:VEVENT', 'UID:' + e.id + '@animaequi', 'DTSTAMP:' + stamp);
         if (e.ganzerTag) {
           var n = E.vonIso(e.datum); n.setDate(n.getDate() + 1);
@@ -170,7 +206,8 @@
       }));
     },
     leistungen: function () { return Server.bereit().then(function () { return rufe('GET', 'leistungen'); }).then(function (r) { return r.leistungen || []; }); },
-    vorschlaege: function (plz, leistung) { return rufe('GET', 'vorschlaege?' + q({ plz: plz, leistung: leistung })); },
+    auswahl: function (ids) { return rufe('GET', 'auswahl?' + q({ leistungen: (ids || []).join(',') })); },
+    vorschlaege: function (plz, ids) { return rufe('GET', 'vorschlaege?' + q({ plz: plz, leistungen: [].concat(ids || []).join(',') })); },
     anfrageSenden: function (a) { return rufe('POST', 'anfragen', a); },
     sonderanfrageSenden: function (a) { return rufe('POST', 'sonderanfragen', a); },
 
@@ -178,6 +215,7 @@
     logout: function () { return rufe('POST', 'admin/logout', {}); },
     status: function () { return Server.bereit().then(function () { return rufe('GET', 'admin/status'); }); },
     eintraege: function (von, bis) { return rufe('GET', 'admin/eintraege?' + q({ von: von, bis: bis })).then(function (r) { return r.eintraege || []; }); },
+    naechsterTermin: function () { return rufe('GET', 'admin/naechster').then(function (r) { return r.termin || null; }); },
     blockerAnlegen: function (b) { return rufe('POST', 'admin/blocker', b); },
     eintragAendern: function (id, aenderung) { return rufe('PATCH', 'admin/eintraege/' + encodeURIComponent(id), aenderung); },
     eintragLoeschen: function (id) { return rufe('DELETE', 'admin/eintraege/' + encodeURIComponent(id)); },

@@ -16,13 +16,15 @@ function datum_de(string $iso): string {
 
 function neue_anfrage_melden(array $e, array $E): void {
   $k = konfig();
-  $l = leistung_finden($e['leistung'] ?? '', $E);
   $zeit = $e['start'] ? "{$e['start']}–{$e['ende']} Uhr" : 'Wunsch: ' . ($e['wunschzeit'] ?? 'egal');
   $kd = $e['kunde'];
   $text = ($e['typ'] === 'sonderanfrage' ? "Neue SONDERANFRAGE\n\n" : "Neue Terminanfrage\n\n")
-    . datum_de($e['datum']) . ", $zeit\n" . ($l['name'] ?? '') . (!empty($e['extras']) ? ' + ' . implode(', ', $e['extras']) : '') . "\n"
+    . datum_de($e['datum']) . ", $zeit\n" . eintrag_titel($e, $E) . "\n"
+    . 'Dauer ca. ' . eintrag_dauer($e, $E) . ' Min., Leistungen ' . number_format(eintrag_preis($e, $E), 2, ',', '.') . " €\n"
     . (($fk = fahrtkosten_berechnen($e['plz'], $E)) ? "Entfernung {$fk['km']} km, Fahrtkosten: "
       . (!$fk['euro'] ? 'kostenfrei' : (($e['typ'] === 'buchung' && !empty($E['fahrtkosten']['entfaelltBeiVorschlag'])) ? 'entfallen (Vorschlagstermin)' : number_format($fk['euro'], 2, ',', '.') . ' €')) . "\n" : '') . "\n"
+    . (($zl = eintrag_zahlung($e, $E)) && $zl['name'] ? "Zahlungsart: {$zl['name']}" . ($zl['aufschlag'] ? ' (zzgl. ' . number_format($zl['aufschlag'], 2, ',', '.') . ' €)' : '')
+      . ', Gesamt ' . number_format($zl['betrag'], 2, ',', '.') . " €\n\n" : '')
     . "Name: {$kd['name']}\nPferd: " . ($kd['pferd'] ?? '') . "\nTelefon: " . ($kd['telefon'] ?? '') . "\nE-Mail: {$kd['email']}\n"
     . "Adresse: {$kd['adresse']}\n\n" . ($e['nachricht'] ? "Nachricht:\n{$e['nachricht']}\n\n" : '')
     . "Bestätigen im Admin-Kalender: {$k['website_url']}/admin/\n";
@@ -32,11 +34,14 @@ function neue_anfrage_melden(array $e, array $E): void {
 function kunde_informieren(array $e, string $status, array $E): void {
   $k = konfig();
   if (!$k['kunden_mails'] || empty($e['kunde']['email'])) return;
-  $l = leistung_finden($e['leistung'] ?? '', $E);
+  $l = ['name' => eintrag_titel($e, $E)];
   $wann = datum_de($e['datum']) . ($e['start'] ? ", {$e['start']} Uhr" : '');
   if ($status === 'bestaetigt') {
     $betreff = 'Dein Termin ist bestätigt';
-    $text = "Hallo {$e['kunde']['name']},\n\nich freue mich: Dein Termin ({$l['name']}) am $wann ist bestätigt.\n\nBis bald\nFranziska Koch\nAnimaEqui\n";
+    $text = "Hallo {$e['kunde']['name']},\n\nich freue mich: Dein Termin ({$l['name']}) am $wann ist bestätigt.\n\n"
+      . "Den Erstanamnesebogen sende ich dir an diese E-Mail-Adresse.\n\n"
+      . (($zl = eintrag_zahlung($e, $E)) && $zl['paypalUrl'] ? "Bezahlen mit PayPal (" . number_format($zl['betrag'], 2, ',', '.') . " €): {$zl['paypalUrl']}\n\n" : '')
+      . "Bis bald\nFranziska Koch\nAnimaEqui\n";
   } else {
     $betreff = 'Deine Terminanfrage';
     $text = "Hallo {$e['kunde']['name']},\n\nleider klappt der Termin am $wann nicht. Schau gern nach einem anderen Termin: {$k['website_url']}/termin/\n\nViele Grüße\nFranziska Koch\nAnimaEqui\n";
@@ -51,9 +56,8 @@ function ics_erzeugen(array $eintraege, array $E): string {
   $stamp = gmdate('Ymd\THis\Z');
   foreach ($eintraege as $e) {
     if (in_array($e['status'], ['abgelehnt', 'storniert'], true) || !$e['start']) continue;
-    $l = leistung_finden($e['leistung'] ?? '', $E);
     $titel = $e['typ'] === 'blocker' ? ($e['notiz'] ?: 'Blocker')
-      : ($e['status'] === 'offen' ? '[Anfrage] ' : '') . ($l['name'] ?? 'Termin') . ($e['kunde'] ? ' – ' . $e['kunde']['name'] : '');
+      : ($e['status'] === 'offen' ? '[Anfrage] ' : '') . eintrag_titel($e, $E) . ($e['kunde'] ? ' – ' . $e['kunde']['name'] : '');
     $z[] = 'BEGIN:VEVENT'; $z[] = 'UID:' . $e['id'] . '@animaequi'; $z[] = 'DTSTAMP:' . $stamp;
     $tag = str_replace('-', '', $e['datum']);
     if ($e['ganzerTag']) {

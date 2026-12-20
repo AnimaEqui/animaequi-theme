@@ -42,6 +42,7 @@ function tabellen_anlegen(PDO $pdo): void {
   )");
   try { $pdo->exec("CREATE INDEX idx_eintraege_datum ON eintraege (datum)"); } catch (Throwable $e) {}
   try { $pdo->exec("ALTER TABLE eintraege ADD COLUMN extras TEXT NULL"); } catch (Throwable $e) {} // ältere Installationen
+  try { $pdo->exec("ALTER TABLE eintraege ADD COLUMN zahlungsart VARCHAR(20) NULL"); } catch (Throwable $e) {} // ältere Installationen
 }
 
 function eintrag_aus_zeile(array $z): array {
@@ -52,6 +53,7 @@ function eintrag_aus_zeile(array $z): array {
     'kunde' => $z['kunde'] ? json_decode($z['kunde'], true) : null,
     'nachricht' => $z['nachricht'], 'notiz' => $z['notiz'], 'erstellt' => $z['erstellt'],
     'extras' => !empty($z['extras']) ? json_decode($z['extras'], true) : [],
+    'zahlungsart' => $z['zahlungsart'] ?? null,
   ];
 }
 
@@ -70,12 +72,12 @@ function eintrag_laden(string $id): ?array {
 }
 
 function eintrag_speichern(array $e): void {
-  $st = db()->prepare('INSERT INTO eintraege (id, typ, status, datum, start, ende, ganzer_tag, plz, leistung, wunschzeit, kunde, nachricht, notiz, extras, erstellt)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+  $st = db()->prepare('INSERT INTO eintraege (id, typ, status, datum, start, ende, ganzer_tag, plz, leistung, wunschzeit, kunde, nachricht, notiz, extras, erstellt, zahlungsart)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
   $st->execute([$e['id'], $e['typ'], $e['status'], $e['datum'], $e['start'] ?? null, $e['ende'] ?? null,
     !empty($e['ganzerTag']) ? 1 : 0, $e['plz'] ?? null, $e['leistung'] ?? null, $e['wunschzeit'] ?? null,
     isset($e['kunde']) ? json_encode($e['kunde'], JSON_UNESCAPED_UNICODE) : null, $e['nachricht'] ?? null,
-    $e['notiz'] ?? null, json_encode(array_values($e['extras'] ?? [])), gmdate('c')]);
+    $e['notiz'] ?? null, json_encode(array_values($e['extras'] ?? [])), gmdate('c'), $e['zahlungsart'] ?? null]);
 }
 
 function neue_id(): string { return 'e' . bin2hex(random_bytes(8)); }
