@@ -98,6 +98,7 @@ legend{padding:0;margin-bottom:12px;font-weight:600}
 .photo img{width:100%;height:100%;object-fit:cover}
 .about-text{flex:1 1 360px;min-width:0;display:flex;flex-direction:column;gap:20px}
 .about-text p{margin:0}
+.quali-list{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:6px}
 .placeholder{color:var(--brown)}
 
 /* Kontakt */
