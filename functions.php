@@ -144,17 +144,6 @@ add_action('admin_init', function () {
       return wp_hash_password($v);
     },
   ]);
-  // Routendienst für tatsächliche Fahrstrecken in der Terminvergabe
-  register_setting('reading', 'animaequi_routing_schluessel', [
-    'type' => 'string', 'default' => '',
-    'sanitize_callback' => function ($v) { return is_string($v) ? preg_replace('/[^A-Za-z0-9_\-=.]/', '', $v) : ''; },
-  ]);
-  add_settings_section('animaequi_routing', 'AnimaEqui: Fahrstrecken', function () {
-    echo '<p>Mit einem kostenlosen Schlüssel von openrouteservice.org rechnet die Terminvergabe mit tatsächlichen Fahrstrecken und Fahrzeiten. Ohne Schlüssel werden Strecken geschätzt.</p>';
-  }, 'reading');
-  add_settings_field('animaequi_routing_schluessel', 'Schlüssel (API key)', function () {
-    printf('<input type="text" name="animaequi_routing_schluessel" value="%s" class="regular-text" autocomplete="off">', esc_attr((string) get_option('animaequi_routing_schluessel', '')));
-  }, 'reading', 'animaequi_routing');
   add_settings_section('animaequi_vorschau', 'AnimaEqui: Seite im Aufbau', function () {
     echo '<p>Solange der Schutz aktiv ist, sehen Besucher nur die Aufbau-Seite. Impressum und Datenschutz bleiben erreichbar. Angemeldete WordPress-Nutzer sehen immer die ganze Seite.</p>';
   }, 'reading');
@@ -179,7 +168,6 @@ function animaequi_ausliefern(): void {
   if ($pfad === 'api' || str_starts_with($pfad, 'api/')) {
     $_GET = wp_unslash($_GET); $_POST = wp_unslash($_POST);
     $rest = substr($pfad, 4);
-    if (!defined('ANIMAEQUI_ROUTING_SCHLUESSEL')) define('ANIMAEQUI_ROUTING_SCHLUESSEL', trim((string) get_option('animaequi_routing_schluessel', '')));
     if ($rest === 'einrichten') { require get_template_directory() . '/api/einrichten.php'; exit; }
     $_SERVER['PATH_INFO'] = '/' . $rest;
     require get_template_directory() . '/api/index.php';

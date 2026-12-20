@@ -52,7 +52,6 @@ function leistung_ausgabe(array $l): array {
 }
 
 require __DIR__ . '/lib/db.php';
-require __DIR__ . '/lib/strecken.php';
 require __DIR__ . '/lib/engine.php';
 require __DIR__ . '/lib/auth.php';
 require __DIR__ . '/lib/mitteilungen.php';
@@ -153,10 +152,7 @@ try {
     case $methode === 'GET' && $pfad === 'admin/eintraege':
       nur_admin();
       $von = text($_GET['von'] ?? '', 10); $bis = text($_GET['bis'] ?? '', 10);
-      $liste = eintraege_laden(ist_datum($von) ? $von : null, ist_datum($bis) ? $bis : null);
-      foreach ($liste as &$x) if (!empty($x['plz'])) $x['fahrtkosten'] = fahrtkosten_berechnen($x['plz'], $E); // gleiche Strecke wie bei der Buchung
-      unset($x);
-      antwort(['ok' => true, 'eintraege' => $liste]);
+      antwort(['ok' => true, 'eintraege' => eintraege_laden(ist_datum($von) ? $von : null, ist_datum($bis) ? $bis : null)]);
 
     case $methode === 'POST' && $pfad === 'admin/blocker':
       nur_admin();

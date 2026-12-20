@@ -40,15 +40,6 @@ function tabellen_anlegen(PDO $pdo): void {
     ip VARCHAR(64) NOT NULL,
     zeit INTEGER NOT NULL
   )");
-  // Gemerkte Fahrstrecken des Routendienstes (PLZ zu PLZ)
-  $pdo->exec("CREATE TABLE IF NOT EXISTS strecken (
-    von VARCHAR(5) NOT NULL,
-    nach VARCHAR(5) NOT NULL,
-    km REAL NOT NULL,
-    minuten REAL NOT NULL,
-    erstellt VARCHAR(30) NULL,
-    PRIMARY KEY (von, nach)
-  )");
   try { $pdo->exec("CREATE INDEX idx_eintraege_datum ON eintraege (datum)"); } catch (Throwable $e) {}
   try { $pdo->exec("ALTER TABLE eintraege ADD COLUMN extras TEXT NULL"); } catch (Throwable $e) {} // ältere Installationen
 }

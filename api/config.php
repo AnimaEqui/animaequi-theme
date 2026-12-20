@@ -15,8 +15,4 @@ return [
   'absender' => 'kontakt@animaequi.de',
   'kunden_mails' => false,
   'website_url' => 'https://animaequi.de',
-  // Schlüssel für den Routendienst openrouteservice (tatsächliche Fahrstrecken).
-  // Wird in WordPress unter Einstellungen → Lesen eingetragen, NICHT hier (dieses Repository ist öffentlich).
-  // Leer = Strecken werden geschätzt (Luftlinie × Umwegfaktor).
-  'routing_schluessel' => defined('ANIMAEQUI_ROUTING_SCHLUESSEL') ? ANIMAEQUI_ROUTING_SCHLUESSEL : (getenv('ANIMAEQUI_ROUTING_SCHLUESSEL') ?: ''),
 ];
