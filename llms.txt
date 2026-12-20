@@ -22,6 +22,14 @@
 - Zahlung: bar vor Ort, Überweisung oder PayPal (zuzüglich 1,60 €); die Zahlungsart wird bei der Terminbuchung gewählt
 - Nach der Buchung: Der Erstanamnesebogen wird an die angegebene E-Mail-Adresse gesendet (E-Mail und Anfahrtsadresse sind Pflichtangaben)
 
+## Biotensegrales Training (Kurzfassung)
+
+- Grundidee: Der Pferdekörper wird als zusammenhängendes Netz aus Zug und Druck verstanden (Tensegrity). Knochen sind die festen Teile, Muskeln, Sehnen, Bänder und Faszien das Spannungsnetz.
+- Trainiert wird das Zusammenspiel des ganzen Körpers, nicht der einzelne Muskel, vor allem über ruhige Körperarbeit und Bodenarbeit.
+- Rumpftragekompetenz: Pferde haben kein Schlüsselbein; der Brustkorb hängt in einer Schlinge aus Muskeln und Faszien zwischen den Schulterblättern. Das Pferd lernt, den Rumpf darin aktiv anzuheben und zu tragen.
+- Ziele: Stabilität, Koordination, Bewegungsqualität, gleichmäßigere Lastverteilung, langfristige Gesunderhaltung.
+- Geeignet unabhängig von Reitweise, Rasse, Alter und Einsatzgebiet. Kein Heilverfahren, ersetzt keine tierärztliche Behandlung.
+
 ## Ausbildungen und Qualifikationen von Franziska Koch
 
 - Trainer-C-Lizenz
@@ -41,6 +49,7 @@
 ## Seiten
 
 - [Startseite]({{HOME}}/): Angebot, Preise, Ablauf, häufige Fragen, Kontakt
+- [Biotensegrales Training]({{HOME}}/biotensegrales-training/): Grundlagen, Rumpftragekompetenz, Vorteile, für welche Pferde
 - [Termin buchen]({{HOME}}/termin/): Terminvorschläge nach Postleitzahl
 - [Impressum]({{HOME}}/impressum/)
 - [Datenschutz]({{HOME}}/datenschutz/)

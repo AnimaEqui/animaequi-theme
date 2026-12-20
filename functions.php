@@ -5,6 +5,7 @@
 //  Termin-Schnittstelle weiter (dieselbe Schnittstelle nutzt später die App).
 //
 //  /                 Startseite (index.html)
+//  /biotensegrales-training/   Erklärseite zum Training
 //  /termin/          Terminbuchung
 //  /admin/           Admin-Kalender
 //  /impressum/, /datenschutz/
@@ -35,6 +36,7 @@ function animaequi_datenordner(): void {
 const ANIMAEQUI_SEITEN = [
   ''            => 'index.html',
   'termin'      => 'termin.html',
+  'biotensegrales-training' => 'biotensegrales-training.html',
   'admin'       => 'admin.html',
   'impressum'   => 'impressum.html',
   'datenschutz' => 'datenschutz.html',
@@ -62,7 +64,7 @@ function animaequi_html(string $datei): string {
   $html = preg_replace('#(href|src)="((?:css|js)/[^"?]+\.(?:css|js))"#', '$1="$2?ver=' . $v . '"', $html);
   $html = preg_replace('#(href|src)="(css|js|assets)/#', '$1="' . $t . '/$2/', $html);
   $html = str_replace('href="manifest.webmanifest"', 'href="' . esc_url(home_url('/manifest.webmanifest')) . '"', $html);
-  $html = preg_replace_callback('#href="(index|termin|admin|impressum|datenschutz)\.html([?\#][^"]*)?"#', function ($m) {
+  $html = preg_replace_callback('#href="(index|termin|biotensegrales-training|admin|impressum|datenschutz)\.html([?\#][^"]*)?"#', function ($m) {
     $url = animaequi_seite_url($m[1]);
     $rest = $m[2] ?? '';
     if ($m[1] === 'index' && str_starts_with($rest, '#')) return 'href="' . esc_url(home_url('/')) . $rest . '"';
@@ -190,7 +192,7 @@ function animaequi_ausliefern(): void {
   }
   if ($pfad === 'sw.js') {
     $t = get_template_directory_uri();
-    $dateien = [home_url('/'), home_url('/termin/'), home_url('/impressum/'), home_url('/datenschutz/')];
+    $dateien = [home_url('/'), home_url('/biotensegrales-training/'), home_url('/termin/'), home_url('/impressum/'), home_url('/datenschutz/')];
     foreach (['css/style.css', 'js/main.js', 'js/plz-daten.js', 'js/buchung-config.js', 'js/termin-engine.js', 'js/termin-api.js',
       'js/termin.js', 'assets/img/logo.png', 'assets/img/icon-192.png', 'assets/fonts/lora-normal-500.woff2',
       'assets/fonts/lora-italic-500.woff2', 'assets/fonts/sourcesans3-normal-400.woff2'] as $d) $dateien[] = $t . '/' . $d;
@@ -218,7 +220,7 @@ function animaequi_ausliefern(): void {
   if ($pfad === 'sitemap.xml') {
     header('Content-Type: application/xml; charset=utf-8');
     echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n" . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
-    foreach (['' => 'index.html', 'termin' => 'termin.html'] as $seite => $datei) {
+    foreach (['' => 'index.html', 'biotensegrales-training' => 'biotensegrales-training.html', 'termin' => 'termin.html'] as $seite => $datei) {
       $url = $seite === '' ? home_url('/') : home_url('/' . $seite . '/');
       $datum = gmdate('Y-m-d', (int) filemtime(get_template_directory() . '/' . $datei));
       echo '  <url><loc>' . esc_url($url) . '</loc><lastmod>' . $datum . '</lastmod></url>' . "\n";
