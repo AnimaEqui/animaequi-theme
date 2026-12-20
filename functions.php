@@ -23,9 +23,12 @@ function animaequi_datenordner(): void {
   if (!is_file($d . '/.htaccess')) @file_put_contents($d . '/.htaccess', "Require all denied\n");
   if (!is_file($d . '/index.php')) @file_put_contents($d . '/index.php', "<?php // leer\n");
   // Einmalig: Daten aus dem alten Ort im Theme übernehmen
+  // (auch aus dem ersten, per ZIP hochgeladenen Theme-Ordner „animaequi“)
   foreach (['admin.php', 'termine.sqlite'] as $f) {
-    $alt = get_template_directory() . '/api/data/' . $f;
-    if (is_file($alt) && !is_file($d . '/' . $f)) @copy($alt, $d . '/' . $f);
+    foreach ([get_template_directory(), WP_CONTENT_DIR . '/themes/animaequi'] as $ordner) {
+      $alt = $ordner . '/api/data/' . $f;
+      if (is_file($alt) && !is_file($d . '/' . $f)) @copy($alt, $d . '/' . $f);
+    }
   }
 }
 
