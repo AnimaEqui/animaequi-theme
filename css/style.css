@@ -248,3 +248,9 @@ legend{padding:0;margin-bottom:12px;font-weight:600}
 .price-box dd.free{color:#3f6b3a}
 .price-box dd.free s{color:var(--brown);font-weight:400}
 .fahrt-hinweis{margin:-4px 0 16px;padding:10px 16px;border-radius:12px;background:#e3ecdf;color:#2d4a29}
+
+/* Cookie-Hinweis */
+.cookie-hinweis{position:fixed;left:16px;right:16px;bottom:16px;z-index:90;max-width:720px;margin:0 auto;display:flex;align-items:center;gap:16px 24px;flex-wrap:wrap;padding:16px 20px;border-radius:16px;background:var(--black);color:var(--light);border:1px solid var(--border);box-shadow:0 8px 32px rgba(0,0,0,.3);font-size:16px;line-height:1.5}
+.cookie-hinweis p{margin:0;flex:1 1 320px}
+.cookie-hinweis a{color:var(--bronze)}
+.cookie-hinweis .btn{flex:0 0 auto}
