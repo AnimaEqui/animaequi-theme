@@ -1,12 +1,13 @@
 <?php
 // Terminvorschläge – gleiche Logik wie js/termin-engine.js
+// Strecken und Fahrzeiten kommen vom Routendienst (lib/strecken.php); die Schätzung über Luftlinie ist nur der Ersatz.
 
 function plz_koordinaten(string $plz): ?array {
   static $plzs = null;
   if ($plzs === null) {
     $plzs = [];
     $f = fopen(__DIR__ . '/../data/plz.csv', 'r'); fgetcsv($f);
-    while (($z = fgetcsv($f)) !== false) $plzs[$z[0]] = [(float)$z[1], (float)$z[2]];
+    while (($z = fgetcsv($f)) !== false) $plzs[$z[0]] = [(float)$z[1], (float)$z[2], $z[0]]; // Breite, Länge, PLZ
     fclose($f);
   }
   return $plzs[$plz] ?? null;
@@ -17,8 +18,13 @@ function dist_km(array $a, array $b): float {
   $h = sin($dLat / 2) ** 2 + cos($a[0] * $r) * cos($b[0] * $r) * sin($dLng / 2) ** 2;
   return 2 * 6371 * asin(sqrt($h));
 }
-function strasse_km(array $a, array $b, array $E): float { return dist_km($a, $b) * $E['umwegFaktor']; }
-function fahr_min(array $a, array $b, array $E): int { return (int)(ceil(strasse_km($a, $b, $E) / $E['kmh'] * 60 / 5) * 5); }
+// Tatsächliche Strecke/Fahrzeit laut Routendienst oder null, wenn (noch) keine vorliegt
+function route(array $a, array $b): ?array { return isset($a[2], $b[2]) ? strecke_gespeichert($a[2], $b[2]) : null; }
+function strasse_km(array $a, array $b, array $E): float { $r = route($a, $b); return $r ? $r[0] : dist_km($a, $b) * $E['umwegFaktor']; }
+function fahr_min(array $a, array $b, array $E): int {
+  $r = route($a, $b);
+  return (int)(ceil(($r ? $r[1] : dist_km($a, $b) * $E['umwegFaktor'] / $E['kmh'] * 60) / 5) * 5);
+}
 // Wegezeit zwischen zwei Stationen: Fahrzeit + Puffer, immer auf die nächste halbe Stunde aufgerundet
 function wege_min(array $a, array $b, array $E): int { $r = $E['wegeRundungMin'] ?? 30; return (int)(ceil((fahr_min($a, $b, $E) + $E['pufferMin']) / $r) * $r); }
 function hm(string $s): int { [$h, $m] = explode(':', $s); return (int)$h * 60 + (int)$m; }
@@ -84,9 +90,9 @@ function eintrag_titel(array $e, array $E): string { return implode(' + ', array
 function fahrtkosten_berechnen(string $plz, array $E): ?array {
   $ziel = plz_koordinaten($plz); $home = plz_koordinaten($E['heimatPlz']);
   if (!$ziel) return null;
-  $km = (int)round(strasse_km($home, $ziel, $E)); // gefahrene Strecke, geschätzt (einfache Strecke)
+  $km = (int)round(strasse_km($home, $ziel, $E)); // gefahrene Strecke (einfache Strecke)
   $f = $E['fahrtkosten'] ?? ['freiKm' => 0, 'euroProKm' => 0];
-  return ['km' => $km, 'euro' => round(max(0, $km - $f['freiKm']) * $f['euroProKm'], 2)];
+  return ['km' => $km, 'euro' => round(max(0, $km - $f['freiKm']) * $f['euroProKm'], 2), 'quelle' => route($home, $ziel) ? 'route' : 'schaetzung'];
 }
 
 // $auswahl: Ergebnis von auswahl_berechnen() – die Termindauer ist die Summe aller gewählten Module.
@@ -96,8 +102,9 @@ function vorschlaege_berechnen(string $kundenPlz, array $auswahl, array $eintrae
   $entf = dist_km($home, $ziel);
   if ($entf > $E['einsatzradiusKm']) return ['fehler' => 'radius', 'km' => (int)round($entf)];
   $dauer = $auswahl['dauer']; $kand = [];
-  $proTag = [];
-  foreach ($eintraege as $e) if (belegt($e)) $proTag[$e['datum']][] = $e;
+  $proTag = []; $orte = [$E['heimatPlz'], $kundenPlz];
+  foreach ($eintraege as $e) if (belegt($e)) { $proTag[$e['datum']][] = $e; if (!empty($e['plz'])) $orte[] = $e['plz']; }
+  strecken_vorladen($orte, $E); // tatsächliche Fahrstrecken zwischen allen beteiligten Orten
 
   for ($i = $E['vorlaufTage']; $i < $E['vorlaufTage'] + $E['suchzeitraumTage']; $i++) {
     $d = $heute->modify("+$i days");

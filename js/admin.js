@@ -59,7 +59,7 @@
         li.appendChild(kopf);
         li.appendChild(el('p', null, E.eintragTitel(e) + ' (ca. ' + E.eintragDauer(e) + ' Min.) · ' + (e.kunde ? e.kunde.name : '') + (e.kunde && e.kunde.pferd ? ' mit ' + e.kunde.pferd : '')));
         if (e.plz && E.fahrtkosten) {
-          var fk = E.fahrtkosten(e.plz);
+          var fk = e.fahrtkosten || E.fahrtkosten(e.plz); // Server: tatsächliche Strecke, Vorschau: Schätzung
           if (fk) {
             var entfaellt = e.typ === 'buchung' && C.fahrtkosten && C.fahrtkosten.entfaelltBeiVorschlag; // derzeit aus (Regelwerk)
             li.appendChild(el('p', 'req-info', fk.km + ' km · Fahrtkosten ' + (!fk.euro ? 'kostenfrei' : entfaellt ? 'entfallen (Vorschlagstermin)' : fk.euro.toFixed(2).replace('.', ',') + ' €')));
