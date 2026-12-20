@@ -1,0 +1,33 @@
+# AnimaEqui – Franziska Koch
+
+> Mobile Hufbearbeitung, tensegrales Pferdetraining und Pferdegesundheit (Akupressur und Heilströmen) für Pferde im Raum Jettingen-Scheppach, Burtenbach und Landkreis Günzburg (Bayern, Deutschland). Slogan: Mehr als Pferdetraining.
+
+## Auf einen Blick
+
+- Anbieterin: Franziska Koch, AnimaEqui, Kemnater Str. 61, 89349 Burtenbach
+- Telefon: 08285 9289083
+- E-Mail: kontakt@animaequi.de
+- Arbeitsweise: mobil am Stall der Kundin oder des Kunden, feste Touren ab Jettingen-Scheppach
+- Reguläre Tourtage: Freitagnachmittag und Samstag, andere Tage auf Sonderanfrage
+- Terminbuchung: online über Postleitzahl, Anfrage wird persönlich bestätigt
+
+## Leistungen und Preise (Stand 19.12.2026)
+
+- Trainingseinheit (Bodenarbeit, Körperarbeit, 45 Minuten): 50 €
+- Akupressur & Heilströmen (45 bis 60 Minuten): 30 €
+- Ist-Stand-Analyse (Körperanalyse): 20 €
+- Individueller Trainingsplan für 3 Monate: 30 € (nur zusammen mit Trainingseinheit oder Ist-Stand-Analyse)
+- Hufbearbeitung: auf Anfrage
+- Fahrtkosten: die ersten 20 km ab Jettingen-Scheppach kostenfrei, danach 0,50 € pro km
+- Zahlung: bar vor Ort, Überweisung oder PayPal (zuzüglich 1,60 €)
+
+## Hinweise
+
+- Akupressur und Heilströmen ergänzen die tierärztliche Versorgung und ersetzen sie nicht.
+
+## Seiten
+
+- [Startseite]({{HOME}}/): Angebot, Preise, Ablauf, häufige Fragen, Kontakt
+- [Termin buchen]({{HOME}}/termin/): Terminvorschläge nach Postleitzahl
+- [Impressum]({{HOME}}/impressum/)
+- [Datenschutz]({{HOME}}/datenschutz/)

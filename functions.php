@@ -55,6 +55,8 @@ function animaequi_seite_url(string $name): string {
 function animaequi_html(string $datei): string {
   $t = get_template_directory_uri();
   $html = file_get_contents(get_template_directory() . '/' . $datei);
+  // Platzhalter in Meta-Angaben und strukturierten Daten (SEO)
+  $html = str_replace(['{{HOME}}', '{{THEME}}'], [untrailingslashit(home_url()), $t], $html);
   // Versionsnummer anhängen, damit Browser nach einem Update die neuen Dateien laden
   $v = rawurlencode((string) wp_get_theme()->get('Version'));
   $html = preg_replace('#(href|src)="((?:css|js)/[^"?]+\.(?:css|js))"#', '$1="$2?ver=' . $v . '"', $html);
@@ -202,6 +204,34 @@ function animaequi_ausliefern(): void {
     exit;
   }
 
+  // Suchmaschinen und KI-Assistenten: robots.txt, sitemap.xml, llms.txt
+  if ($pfad === 'robots.txt') {
+    header('Content-Type: text/plain; charset=utf-8');
+    echo "User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /admin/\nDisallow: /wp-admin/\n\n";
+    // KI-Suchdienste ausdrücklich zulassen (GEO)
+    foreach (['GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'ClaudeBot', 'Claude-SearchBot', 'Claude-User', 'PerplexityBot', 'Perplexity-User', 'Google-Extended', 'Applebot-Extended', 'bingbot'] as $bot) {
+      echo "User-agent: $bot\nAllow: /\nDisallow: /api/\nDisallow: /admin/\nDisallow: /wp-admin/\n\n";
+    }
+    echo 'Sitemap: ' . home_url('/sitemap.xml') . "\n";
+    exit;
+  }
+  if ($pfad === 'sitemap.xml') {
+    header('Content-Type: application/xml; charset=utf-8');
+    echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n" . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
+    foreach (['' => 'index.html', 'termin' => 'termin.html'] as $seite => $datei) {
+      $url = $seite === '' ? home_url('/') : home_url('/' . $seite . '/');
+      $datum = gmdate('Y-m-d', (int) filemtime(get_template_directory() . '/' . $datei));
+      echo '  <url><loc>' . esc_url($url) . '</loc><lastmod>' . $datum . '</lastmod></url>' . "\n";
+    }
+    echo '</urlset>' . "\n";
+    exit;
+  }
+  if ($pfad === 'llms.txt') {
+    header('Content-Type: text/plain; charset=utf-8');
+    echo str_replace('{{HOME}}', untrailingslashit(home_url()), file_get_contents(get_template_directory() . '/llms.txt'));
+    exit;
+  }
+
   // Seiten
   if (array_key_exists($pfad, ANIMAEQUI_SEITEN)) {
     if (!in_array($pfad, ['impressum', 'datenschutz'], true) && !animaequi_vorschau_erlaubt()) animaequi_vorschau_sperre();
@@ -214,3 +244,6 @@ function animaequi_ausliefern(): void {
 }
 // Priorität 0: vor WordPress' eigenen Weiterleitungen (z. B. /admin -> /wp-admin)
 add_action('template_redirect', 'animaequi_ausliefern', 0);
+
+// WordPress' eigene Sitemap abschalten (enthält nur Beispielseiten), unsere liegt unter /sitemap.xml
+add_filter('wp_sitemaps_enabled', '__return_false');
