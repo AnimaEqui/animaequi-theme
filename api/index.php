@@ -134,6 +134,18 @@ try {
       neue_anfrage_melden($e, $E);
       antwort(['ok' => true, 'id' => $e['id'], 'auswahl' => auswahl_ausgabe($a), 'zahlung' => eintrag_zahlung($e, $E)], 201);
 
+    // Kontaktformular (Startseite und App): Nachricht per E-Mail an AnimaEqui, wird nicht gespeichert
+    case $methode === 'POST' && $pfad === 'kontakt':
+      $d = eingabe();
+      if (!empty($d['website'])) antwort(['ok' => true]); // Spam-Falle: unsichtbares Feld ausgefüllt
+      if (ereignis_zaehlen('kontakt', 3600) >= 5) antwort(['ok' => false, 'fehler' => 'zu_viele'], 429);
+      $n = ['name' => text($d['name'] ?? '', 100), 'email' => text($d['email'] ?? '', 150), 'telefon' => text($d['telefon'] ?? '', 40),
+        'nachricht' => text($d['nachricht'] ?? '', 3000)];
+      if ($n['name'] === '' || !filter_var($n['email'], FILTER_VALIDATE_EMAIL) || mb_strlen($n['nachricht']) < 5) antwort(['ok' => false, 'fehler' => 'eingabe'], 422);
+      if (!kontakt_melden($n)) antwort(['ok' => false, 'fehler' => 'versand'], 502);
+      ereignis_merken('kontakt');
+      antwort(['ok' => true], 201);
+
     case $methode === 'GET' && $pfad === 'kalender.ics':
       $a = admin_daten();
       if (!$a || !hash_equals($a['abo_token'], (string)($_GET['token'] ?? ''))) antwort(['ok' => false], 403);

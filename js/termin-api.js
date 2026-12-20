@@ -11,6 +11,7 @@
 //    GET    /api/index.php/vorschlaege?plz=12345&leistungen=training,analyse
 //    POST   /api/index.php/anfragen                 Terminanfrage zu einem Vorschlag
 //    POST   /api/index.php/sonderanfragen           Wunschtermin außerhalb der Arbeitszeiten
+//    POST   /api/index.php/kontakt                  Kontaktformular {name, email, telefon?, nachricht} → E-Mail an AnimaEqui
 //  Admin (mit Login)
 //    POST   /api/index.php/admin/login
 //    GET    /api/index.php/admin/eintraege?von=…&bis=…   je Eintrag mit "navigation" (Ziel für die Karten-App)

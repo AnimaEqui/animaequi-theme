@@ -1,11 +1,24 @@
 <?php
 // E-Mails und Kalender-Abo (iCalendar)
 
-function mail_senden(string $an, string $betreff, string $text): void {
+function mail_senden(string $an, string $betreff, string $text, string $antwortAn = ''): bool {
   $k = konfig();
-  if (!$an || !$k['absender']) return;
+  if (!$an || !$k['absender']) return false;
   $kopf = "From: AnimaEqui <{$k['absender']}>\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit";
-  @mail($an, '=?UTF-8?B?' . base64_encode($betreff) . '?=', $text, $kopf);
+  // "Antworten" im Mailprogramm geht direkt an die Absenderin des Kontaktformulars (Adresse ist vorher geprüft)
+  if ($antwortAn !== '' && filter_var($antwortAn, FILTER_VALIDATE_EMAIL) && !preg_match('/[\r\n]/', $antwortAn)) $kopf .= "\r\nReply-To: $antwortAn";
+  return @mail($an, '=?UTF-8?B?' . base64_encode($betreff) . '?=', $text, $kopf);
+}
+
+// Nachricht aus dem Kontaktformular an AnimaEqui weiterleiten
+function kontakt_melden(array $n): bool {
+  $k = konfig();
+  $text = "Neue Nachricht über das Kontaktformular\n\n"
+    . "Name: {$n['name']}\nE-Mail: {$n['email']}\n" . ($n['telefon'] !== '' ? "Telefon: {$n['telefon']}\n" : '')
+    . "\nNachricht:\n{$n['nachricht']}\n\n"
+    . "Einfach auf diese E-Mail antworten, die Antwort geht an {$n['email']}.\n";
+  $name = preg_replace('/[\r\n]+/', ' ', mb_substr($n['name'], 0, 60));
+  return mail_senden($k['benachrichtigung_an'], "Kontaktanfrage von $name", $text, $n['email']);
 }
 
 function datum_de(string $iso): string {
