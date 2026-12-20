@@ -36,5 +36,12 @@ return [
   // Gefahrene Strecke (einfache Strecke, geschätzt). Gilt immer, auch bei empfohlenen Terminen.
   'fahrtkosten' => ['freiKm' => 20, 'euroProKm' => 0.5, 'entfaelltBeiVorschlag' => false],
   'naheKm' => 25,
-  'zahlungsarten' => ['Barzahlung vor Ort', 'Überweisung', 'PayPal (zzgl. 1,60 €)'],
+  // Zahlungsarten: werden bei der Buchung ausgewählt. 'aufschlag' = Zuschlag in Euro für diese Zahlungsart.
+  'zahlungsarten' => [
+    ['id' => 'bar', 'name' => 'Barzahlung vor Ort'],
+    ['id' => 'ueberweisung', 'name' => 'Überweisung'],
+    ['id' => 'paypal', 'name' => 'PayPal', 'aufschlag' => 1.6],
+  ],
+  // PayPal.Me-Name für den direkten Zahlungslink (paypal.me/<Name>/<Betrag>EUR). Leer = kein Zahlungslink.
+  'paypalMe' => '',
 ];

@@ -81,6 +81,24 @@ function eintrag_dauer(array $e, array $E): int { $d = (int)array_sum(array_colu
 function eintrag_preis(array $e, array $E): float { return (float)array_sum(array_map(fn($l) => $l['preis'] ?? 0, eintrag_module($e, $E))); }
 function eintrag_titel(array $e, array $E): string { return implode(' + ', array_column(eintrag_module($e, $E), 'name')) ?: 'Termin'; }
 
+// ---------- Zahlung ----------
+function zahlungsart_finden(string $id, array $E): ?array {
+  foreach ($E['zahlungsarten'] as $z) if ($z['id'] === $id) return $z;
+  return null;
+}
+// Gesamtbetrag einer Buchung: Leistungen + Fahrtkosten + Zuschlag der Zahlungsart. Bei PayPal mit Zahlungslink, falls eingerichtet.
+function zahlung_berechnen(float $leistungen, ?string $plz, ?array $za, array $E): array {
+  $fk = $plz ? (fahrtkosten_berechnen($plz, $E)['euro'] ?? 0) : 0;
+  $auf = (float)($za['aufschlag'] ?? 0);
+  $gesamt = round($leistungen + $fk + $auf, 2);
+  $name = preg_replace('/[^A-Za-z0-9]/', '', (string)($E['paypalMe'] ?? ''));
+  return ['art' => $za['id'] ?? null, 'name' => $za['name'] ?? null, 'leistungen' => $leistungen, 'fahrtkosten' => $fk, 'aufschlag' => $auf, 'betrag' => $gesamt,
+    'paypalUrl' => (($za['id'] ?? '') === 'paypal' && $name !== '') ? 'https://paypal.me/' . $name . '/' . number_format($gesamt, 2, '.', '') . 'EUR' : null];
+}
+function eintrag_zahlung(array $e, array $E): array {
+  return zahlung_berechnen(eintrag_preis($e, $E), $e['plz'] ?? null, zahlungsart_finden((string)($e['zahlungsart'] ?? ''), $E), $E);
+}
+
 // Navigation zum Kunden: Absprung in die Karten-App mit der Anfahrtsadresse als Ziel (für Admin-Seite und App).
 // apple = Apple Karten (iPhone, iPad, Mac), geo = Standard-Karten-App auf Android, google = Google Maps im Browser.
 function navigation_fuer(array $e): ?array {

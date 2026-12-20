@@ -55,7 +55,24 @@
     if (fokusId && $('chip-' + fokusId)) $('chip-' + fokusId).focus();
   }
 
-  // Preisberechnung: alle gewählten Leistungen + Fahrtkosten.
+  // ----- Zahlungsart -----
+  function zahlungsart() {
+    var r = document.querySelector('input[name="zahlungsart"]:checked');
+    return r ? (C.zahlungsarten || []).filter(function (z) { return z.id === r.value; })[0] || null : null;
+  }
+  function renderZahlungsarten() {
+    var box = $('zahlung-box'); box.innerHTML = '';
+    (C.zahlungsarten || []).forEach(function (z) {
+      var lab = document.createElement('label'); lab.className = 'check';
+      var rb = document.createElement('input'); rb.type = 'radio'; rb.name = 'zahlungsart'; rb.value = z.id; rb.required = true;
+      rb.addEventListener('change', preisbox);
+      lab.appendChild(rb);
+      lab.appendChild(document.createTextNode(' ' + z.name + (z.aufschlag ? ' (zzgl. ' + euro(z.aufschlag) + ')' : '')));
+      box.appendChild(lab);
+    });
+  }
+
+  // Preisberechnung: alle gewählten Leistungen + Fahrtkosten + Zuschlag der Zahlungsart.
   // Bei einem vorgeschlagenen Termin entfallen die Kilometerkosten (fahrtkosten.entfaelltBeiVorschlag).
   function berechne(sonder) {
     var w = wahl(), fk = state.fahrtkosten, F = C.fahrtkosten || {};
@@ -69,6 +86,8 @@
       else if (!sonder && F.entfaelltBeiVorschlag) { r.zeilen.push([label, 'entfällt']); r.ersparnis = fk.euro; }
       else { r.zeilen.push([label, euro(fk.euro)]); r.summe += fk.euro; }
     }
+    var za = zahlungsart();
+    if (za && za.aufschlag) { r.zeilen.push(['Zuschlag ' + za.name, euro(za.aufschlag)]); r.summe += za.aufschlag; }
     return r;
   }
 
@@ -92,7 +111,7 @@
     var p = document.createElement('p'); p.className = 'hint';
     p.textContent = (r.ersparnis ? 'Du sparst ' + euro(r.ersparnis) + ' Fahrtkosten, weil du einen vorgeschlagenen Tourtermin wählst. ' :
       '') +
-      'Bezahlung: ' + (C.zahlungsarten || []).join(', ') + '.';
+      (zahlungsart() ? 'Zahlungsart: ' + zahlungsart().name + '.' : 'Die Zahlungsart wählst du unten im Formular.');
     box.appendChild(p);
     box.hidden = false;
   }
@@ -224,13 +243,14 @@
     if (!f.strasse.value.trim()) fehlt.push('Straße und Hausnummer');
     if (!/^\d{5}$/.test(f.adrplz.value.trim())) fehlt.push('PLZ des Stalls');
     if (!f.ort.value.trim()) fehlt.push('Ort');
+    if (!zahlungsart()) fehlt.push('Zahlungsart');
     if (fehlt.length) { $('request-note').textContent = 'Bitte ergänze: ' + fehlt.join(', ') + '.'; return; }
     if (f.website && f.website.value) return; // Spam-Falle
     var kunde = { name: f.name.value.trim(), email: f.email.value.trim(), telefon: f.telefon.value.trim(), pferd: f.pferd.value.trim(),
       strasse: f.strasse.value.trim(), plz: f.adrplz.value.trim(), ort: f.ort.value.trim() };
     var p = state.sonder
-      ? API.sonderanfrageSenden({ datum: f.datum.value, wunschzeit: f.wunschzeit.value, plz: state.plz, leistungen: wahl().ids, kunde: kunde, nachricht: f.nachricht.value })
-      : API.anfrageSenden({ datum: state.auswahl.datum, beginn: state.auswahl.beginn, ende: state.auswahl.ende, plz: state.plz, leistungen: wahl().ids, kunde: kunde, nachricht: f.nachricht.value });
+      ? API.sonderanfrageSenden({ datum: f.datum.value, wunschzeit: f.wunschzeit.value, plz: state.plz, leistungen: wahl().ids, zahlungsart: zahlungsart().id, kunde: kunde, nachricht: f.nachricht.value })
+      : API.anfrageSenden({ datum: state.auswahl.datum, beginn: state.auswahl.beginn, ende: state.auswahl.ende, plz: state.plz, leistungen: wahl().ids, zahlungsart: zahlungsart().id, kunde: kunde, nachricht: f.nachricht.value });
     p.then(function (r) {
       if (r && r.ok === false) {
         if (r.fehler === 'vergeben') {
@@ -244,8 +264,18 @@
         return;
       }
       f.reset(); f.adrplz.value = state.plz;
-      $('request-note').textContent = 'Danke! Deine Anfrage ist eingegangen. Ich melde mich zur Bestätigung.' +
+      $('request-note').textContent = 'Danke! Deine Anfrage ist eingegangen. Ich melde mich zur Bestätigung. Den Erstanamnesebogen sende ich dir an deine E-Mail-Adresse.' +
         (API.modus === 'lokal' ? ' (Vorschau: gespeichert nur in diesem Browser, es wurde nichts verschickt.)' : '');
+      // PayPal gewählt und Zahlungslink eingerichtet: direkt zur Zahlung weiterleiten können
+      var pay = $('paypal-box'); pay.innerHTML = ''; pay.hidden = true;
+      if (r && r.zahlung && r.zahlung.paypalUrl) {
+        var a = document.createElement('a'); a.className = 'btn btn-dark'; a.href = r.zahlung.paypalUrl; a.target = '_blank'; a.rel = 'noopener';
+        a.textContent = 'Jetzt ' + euro(r.zahlung.betrag) + ' mit PayPal bezahlen';
+        var h = document.createElement('p'); h.className = 'hint';
+        h.textContent = 'Du kannst auch erst nach meiner Terminbestätigung bezahlen. Den Zahlungslink findest du dann in der Bestätigung.';
+        pay.appendChild(a); pay.appendChild(h); pay.hidden = false;
+      }
+      preisbox();
       if (!state.sonder) API.vorschlaege(state.plz, state.gewaehlt).then(function (r) { zeigeErgebnis(r, true); });
     });
   });
@@ -262,6 +292,7 @@
     var wunsch = (par.get('leistungen') || par.get('leistung') || '').split(',').filter(function (id) { return l.some(function (x) { return x.id === id; }); });
     state.gewaehlt = wunsch.length && !E.auswahl(wunsch).fehler ? wunsch : [l[0].id];
     renderChips();
+    renderZahlungsarten();
     modus(false);
     oeffnen();
   });

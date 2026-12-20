@@ -194,6 +194,10 @@ legend{padding:0;margin-bottom:12px;font-weight:600}
 .nav-info{margin:0;font-weight:600}
 .nav-btn{font-size:1.05em}
 .ev a.ev-navi{font-size:13px;padding:2px 0;min-height:28px}
+fieldset.zahlung{border:0;padding:0;margin:0 0 16px;min-width:0}
+fieldset.zahlung legend{font-weight:600;margin-bottom:4px;padding:0}
+.zahlung-box{display:flex;flex-wrap:wrap;gap:4px 24px}
+.paypal-box{margin-top:12px}
 fieldset.adresse{border:0;padding:0;margin:0;min-width:0}
 fieldset.adresse legend{font-weight:600;margin-bottom:8px;padding:0}
 .panel-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px}

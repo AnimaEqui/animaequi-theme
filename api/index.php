@@ -72,7 +72,7 @@ try {
         'arbeitszeiten' => (object)$E['arbeitszeiten'], 'freieTage' => $E['freieTage'],
         'vorlaufTage' => $E['vorlaufTage'], 'suchzeitraumTage' => $E['suchzeitraumTage'],
         'leistungen' => $E['leistungen'], 'extras' => $E['extras'], 'fahrtkosten' => $E['fahrtkosten'],
-        'zahlungsarten' => $E['zahlungsarten'], 'naheKm' => $E['naheKm'] ?? 25,
+        'zahlungsarten' => $E['zahlungsarten'], 'paypalDirekt' => ($E['paypalMe'] ?? '') !== '', 'naheKm' => $E['naheKm'] ?? 25,
       ]]);
 
     case $methode === 'GET' && $pfad === 'leistungen':
@@ -114,9 +114,11 @@ try {
       if ($kunde['name'] === '' || !filter_var($kunde['email'], FILTER_VALIDATE_EMAIL) || $kunde['adresse'] === ''
         || !preg_match('/^\d{5}$/', $plz) || !ist_datum($datum)) antwort(['ok' => false, 'fehler' => 'eingabe'], 422);
       if (isset($a['fehler'])) antwort(['ok' => false, 'fehler' => 'leistungen', 'grund' => $a['fehler']], 422);
+      $za = zahlungsart_finden(text($d['zahlungsart'] ?? '', 20), $E); // Pflicht: Zahlungsart wird bei der Buchung gewählt
+      if (!$za) antwort(['ok' => false, 'fehler' => 'zahlungsart'], 422);
       if ($datum < heute()->modify('+' . $E['vorlaufTage'] . ' days')->format('Y-m-d')) antwort(['ok' => false, 'fehler' => 'datum'], 422);
       // Gespeichert wird das erste Modul als "leistung", alle weiteren Module in "extras".
-      $e = ['id' => neue_id(), 'status' => 'offen', 'datum' => $datum, 'plz' => $plz, 'leistung' => $a['ids'][0], 'extras' => array_slice($a['ids'], 1),
+      $e = ['id' => neue_id(), 'status' => 'offen', 'datum' => $datum, 'plz' => $plz, 'leistung' => $a['ids'][0], 'extras' => array_slice($a['ids'], 1), 'zahlungsart' => $za['id'],
         'kunde' => $kunde, 'nachricht' => text($d['nachricht'] ?? '', 2000)];
       if ($pfad === 'anfragen') {
         // Ist der gewünschte Termin (noch) frei? Neu berechnen und vergleichen.
@@ -130,7 +132,7 @@ try {
       eintrag_speichern($e);
       ereignis_merken('anfrage');
       neue_anfrage_melden($e, $E);
-      antwort(['ok' => true, 'id' => $e['id'], 'auswahl' => auswahl_ausgabe($a)], 201);
+      antwort(['ok' => true, 'id' => $e['id'], 'auswahl' => auswahl_ausgabe($a), 'zahlung' => eintrag_zahlung($e, $E)], 201);
 
     case $methode === 'GET' && $pfad === 'kalender.ics':
       $a = admin_daten();
@@ -156,7 +158,7 @@ try {
       nur_admin();
       $von = text($_GET['von'] ?? '', 10); $bis = text($_GET['bis'] ?? '', 10);
       $liste = eintraege_laden(ist_datum($von) ? $von : null, ist_datum($bis) ? $bis : null);
-      foreach ($liste as &$x) $x['navigation'] = navigation_fuer($x);
+      foreach ($liste as &$x) { $x['navigation'] = navigation_fuer($x); if ($x['typ'] !== 'blocker') $x['zahlung'] = eintrag_zahlung($x, $E); }
       unset($x);
       antwort(['ok' => true, 'eintraege' => $liste]);
 

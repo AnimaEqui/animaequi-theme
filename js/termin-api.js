@@ -40,6 +40,14 @@
 
   function istAdmin() { try { return sessionStorage.getItem('animaequi-admin') === '1' || !!window.__adminDemo; } catch (e) { return !!window.__adminDemo; } }
   function nurAdmin() { if (!istAdmin()) throw new Error('Nicht angemeldet'); }
+  // Gesamtbetrag wie zahlung_berechnen() in api/lib/engine.php
+  function zahlung(w, plz, artId) {
+    var za = (C.zahlungsarten || []).filter(function (z) { return z.id === artId; })[0] || null;
+    var fk = (E.fahrtkosten(plz) || { euro: 0 }).euro, auf = za && za.aufschlag || 0;
+    var betrag = Math.round((w.preis + fk + auf) * 100) / 100;
+    return { art: za && za.id, name: za && za.name, leistungen: w.preis, fahrtkosten: fk, aufschlag: auf, betrag: betrag,
+      paypalUrl: za && za.id === 'paypal' && C.paypalMe ? 'https://paypal.me/' + C.paypalMe + '/' + betrag.toFixed(2) + 'EUR' : null };
+  }
   // Anfahrtsadresse aus Straße, PLZ und Ort zusammensetzen (wie auf dem Server)
   function adresseBauen(k) { if (k && k.strasse && k.ort) k.adresse = k.strasse + ', ' + (k.plz || '') + ' ' + k.ort; }
   // Gleiche Form wie die Antworten der PHP-API
@@ -75,20 +83,24 @@
       adresseBauen(a.kunde);
       var d = laden(), w = E.auswahl(a.leistungen);
       if (w.fehler) return ok({ ok: false, fehler: 'leistungen' });
+      var zl = zahlung(w, a.plz, a.zahlungsart);
+      if (!zl.art) return ok({ ok: false, fehler: 'zahlungsart' });
       var e = { id: neueId(), typ: 'buchung', status: 'offen', datum: a.datum, start: a.beginn, ende: E.fmt(E.hm(a.beginn) + w.dauer),
-        plz: a.plz, leistung: w.ids[0], extras: w.ids.slice(1), kunde: a.kunde, nachricht: a.nachricht || '', erstellt: new Date().toISOString() };
+        plz: a.plz, leistung: w.ids[0], extras: w.ids.slice(1), zahlungsart: zl.art, zahlung: zl, kunde: a.kunde, nachricht: a.nachricht || '', erstellt: new Date().toISOString() };
       d.eintraege.push(e); speichern(d);
-      return ok({ ok: true, id: e.id });
+      return ok({ ok: true, id: e.id, zahlung: zl });
     },
 
     sonderanfrageSenden: function (a) {
       adresseBauen(a.kunde);
       var d = laden(), w = E.auswahl(a.leistungen);
       if (w.fehler) return ok({ ok: false, fehler: 'leistungen' });
+      var zl = zahlung(w, a.plz, a.zahlungsart);
+      if (!zl.art) return ok({ ok: false, fehler: 'zahlungsart' });
       var e = { id: neueId(), typ: 'sonderanfrage', status: 'offen', datum: a.datum, wunschzeit: a.wunschzeit,
-        plz: a.plz, leistung: w.ids[0], extras: w.ids.slice(1), kunde: a.kunde, nachricht: a.nachricht || '', erstellt: new Date().toISOString() };
+        plz: a.plz, leistung: w.ids[0], extras: w.ids.slice(1), zahlungsart: zl.art, zahlung: zl, kunde: a.kunde, nachricht: a.nachricht || '', erstellt: new Date().toISOString() };
       d.eintraege.push(e); speichern(d);
-      return ok({ ok: true, id: e.id });
+      return ok({ ok: true, id: e.id, zahlung: zl });
     },
 
     // ---------- Admin ----------

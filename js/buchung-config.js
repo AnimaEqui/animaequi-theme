@@ -63,7 +63,14 @@ window.BUCHUNG_CONFIG = {
   // Ab dieser Entfernung (km Luftlinie) zu einem gebuchten Termin gilt ein Tag als "in der Nähe" und wird empfohlen
   naheKm: 25,
 
-  zahlungsarten: ['Barzahlung vor Ort', 'Überweisung', 'PayPal (zzgl. 1,60 €)'],
+  // Zahlungsarten: werden bei der Buchung ausgewählt. aufschlag = Zuschlag in Euro für diese Zahlungsart.
+  zahlungsarten: [
+    { id: 'bar', name: 'Barzahlung vor Ort' },
+    { id: 'ueberweisung', name: 'Überweisung' },
+    { id: 'paypal', name: 'PayPal', aufschlag: 1.6 }
+  ],
+  // PayPal.Me-Name für den direkten Zahlungslink (paypal.me/<Name>/<Betrag>EUR). Leer = kein Zahlungslink.
+  paypalMe: '',
 
   // Admin-Zugang im Prototyp – NUR DEMO, kein echter Schutz.
   // Im echten Betrieb prüft der Server Benutzername und Passwort.

@@ -86,7 +86,7 @@
             <select id="r-zeit" name="wunschzeit"><option>Egal</option><option>Vormittag</option><option>Nachmittag</option><option>Abend</option></select></div>
           <div class="field"><label for="r-name">Dein Name</label><input id="r-name" name="name" type="text" autocomplete="name" required></div>
           <div class="field"><label for="r-tel">Telefon</label><input id="r-tel" name="telefon" type="tel" autocomplete="tel"></div>
-          <div class="field"><label for="r-mail">E-Mail</label><input id="r-mail" name="email" type="email" autocomplete="email" required></div>
+          <div class="field"><label for="r-mail">E-Mail (Pflichtfeld)</label><input id="r-mail" name="email" type="email" autocomplete="email" required aria-describedby="mail-hinweis"><p class="hint" id="mail-hinweis">An diese Adresse sende ich dir den Erstanamnesebogen.</p></div>
           <div class="field"><label for="r-pferd">Name des Pferdes</label><input id="r-pferd" name="pferd" type="text"></div>
           <fieldset class="field-wide adresse">
             <legend>Anfahrtsadresse (wo steht dein Pferd?)</legend>
@@ -100,9 +100,14 @@
           <div class="hp" aria-hidden="true"><label for="r-web">Website</label><input id="r-web" name="website" type="text" tabindex="-1" autocomplete="off"></div>
           <div class="field field-wide"><label for="r-msg">Was sollte ich vorab wissen?</label><textarea id="r-msg" name="nachricht" rows="3"></textarea></div>
         </div>
+        <fieldset class="zahlung">
+          <legend>Zahlungsart (Pflichtangabe)</legend>
+          <div id="zahlung-box" class="zahlung-box"></div>
+        </fieldset>
         <p class="hint">Deine Anfrage ist erst nach meiner Bestätigung ein fester Termin.</p>
         <button type="submit" class="btn btn-dark" id="request-submit">Termin anfragen</button>
         <p id="request-note" class="hint" role="status"></p>
+        <div id="paypal-box" class="paypal-box" hidden></div>
       </form>
     </section>
 
