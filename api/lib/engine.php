@@ -95,6 +95,12 @@ function zahlung_berechnen(float $leistungen, ?string $plz, ?array $za, array $E
   return ['art' => $za['id'] ?? null, 'name' => $za['name'] ?? null, 'leistungen' => $leistungen, 'fahrtkosten' => $fk, 'aufschlag' => $auf, 'betrag' => $gesamt,
     'paypalUrl' => (($za['id'] ?? '') === 'paypal' && $name !== '') ? 'https://paypal.me/' . $name . '/' . number_format($gesamt, 2, '.', '') . 'EUR' : null];
 }
+// Zahlung für die Antwort direkt nach der Anfrage: PayPal-Link nur, wenn sofortige Zahlung eingestellt ist.
+function anfrage_zahlung(array $e, array $E): array {
+  $z = eintrag_zahlung($e, $E);
+  if (($E['paypalZeitpunkt'] ?? 'bestaetigung') !== 'anfrage') $z['paypalUrl'] = null;
+  return $z;
+}
 function eintrag_zahlung(array $e, array $E): array {
   return zahlung_berechnen(eintrag_preis($e, $E), $e['plz'] ?? null, zahlungsart_finden((string)($e['zahlungsart'] ?? ''), $E), $E);
 }

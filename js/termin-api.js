@@ -48,6 +48,8 @@
     return { art: za && za.id, name: za && za.name, leistungen: w.preis, fahrtkosten: fk, aufschlag: auf, betrag: betrag,
       paypalUrl: za && za.id === 'paypal' && C.paypalMe ? 'https://paypal.me/' + C.paypalMe + '/' + betrag.toFixed(2) + 'EUR' : null };
   }
+  // Wie anfrage_zahlung() in api/lib/engine.php: PayPal-Link direkt nach der Anfrage nur bei sofortiger Zahlung
+  function anfrageZahlung(zl) { var z = kopie(zl); if ((C.paypalZeitpunkt || 'bestaetigung') !== 'anfrage') z.paypalUrl = null; return z; }
   // Anfahrtsadresse aus Straße, PLZ und Ort zusammensetzen (wie auf dem Server)
   function adresseBauen(k) { if (k && k.strasse && k.ort) k.adresse = k.strasse + ', ' + (k.plz || '') + ' ' + k.ort; }
   // Gleiche Form wie die Antworten der PHP-API
@@ -88,7 +90,7 @@
       var e = { id: neueId(), typ: 'buchung', status: 'offen', datum: a.datum, start: a.beginn, ende: E.fmt(E.hm(a.beginn) + w.dauer),
         plz: a.plz, leistung: w.ids[0], extras: w.ids.slice(1), zahlungsart: zl.art, zahlung: zl, kunde: a.kunde, nachricht: a.nachricht || '', erstellt: new Date().toISOString() };
       d.eintraege.push(e); speichern(d);
-      return ok({ ok: true, id: e.id, zahlung: zl });
+      return ok({ ok: true, id: e.id, zahlung: anfrageZahlung(zl) });
     },
 
     sonderanfrageSenden: function (a) {
@@ -100,7 +102,7 @@
       var e = { id: neueId(), typ: 'sonderanfrage', status: 'offen', datum: a.datum, wunschzeit: a.wunschzeit,
         plz: a.plz, leistung: w.ids[0], extras: w.ids.slice(1), zahlungsart: zl.art, zahlung: zl, kunde: a.kunde, nachricht: a.nachricht || '', erstellt: new Date().toISOString() };
       d.eintraege.push(e); speichern(d);
-      return ok({ ok: true, id: e.id, zahlung: zl });
+      return ok({ ok: true, id: e.id, zahlung: anfrageZahlung(zl) });
     },
 
     // ---------- Admin ----------

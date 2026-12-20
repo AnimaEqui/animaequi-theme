@@ -71,6 +71,8 @@ window.BUCHUNG_CONFIG = {
   ],
   // PayPal.Me-Name für den direkten Zahlungslink (paypal.me/<Name>/<Betrag>EUR). Leer = kein Zahlungslink.
   paypalMe: '',
+  // Wann der PayPal-Link an Kunden geht: 'bestaetigung' = nur in der Bestätigungs-Mail, 'anfrage' = zusätzlich sofort nach der Anfrage.
+  paypalZeitpunkt: 'bestaetigung',
 
   // Admin-Zugang im Prototyp – NUR DEMO, kein echter Schutz.
   // Im echten Betrieb prüft der Server Benutzername und Passwort.

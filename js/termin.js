@@ -274,6 +274,10 @@
         var h = document.createElement('p'); h.className = 'hint';
         h.textContent = 'Du kannst auch erst nach meiner Terminbestätigung bezahlen. Den Zahlungslink findest du dann in der Bestätigung.';
         pay.appendChild(a); pay.appendChild(h); pay.hidden = false;
+      } else if (r && r.zahlung && r.zahlung.art === 'paypal') {
+        var hp = document.createElement('p'); hp.className = 'hint';
+        hp.textContent = 'Den PayPal-Zahlungslink über ' + euro(r.zahlung.betrag) + ' bekommst du mit meiner Terminbestätigung per E-Mail.';
+        pay.appendChild(hp); pay.hidden = false;
       }
       preisbox();
       if (!state.sonder) API.vorschlaege(state.plz, state.gewaehlt).then(function (r) { zeigeErgebnis(r, true); });

@@ -72,7 +72,7 @@ try {
         'arbeitszeiten' => (object)$E['arbeitszeiten'], 'freieTage' => $E['freieTage'],
         'vorlaufTage' => $E['vorlaufTage'], 'suchzeitraumTage' => $E['suchzeitraumTage'],
         'leistungen' => $E['leistungen'], 'extras' => $E['extras'], 'fahrtkosten' => $E['fahrtkosten'],
-        'zahlungsarten' => $E['zahlungsarten'], 'paypalDirekt' => ($E['paypalMe'] ?? '') !== '', 'naheKm' => $E['naheKm'] ?? 25,
+        'zahlungsarten' => $E['zahlungsarten'], 'paypalDirekt' => ($E['paypalMe'] ?? '') !== '', 'paypalZeitpunkt' => $E['paypalZeitpunkt'] ?? 'bestaetigung', 'naheKm' => $E['naheKm'] ?? 25,
       ]]);
 
     case $methode === 'GET' && $pfad === 'leistungen':
@@ -132,7 +132,7 @@ try {
       eintrag_speichern($e);
       ereignis_merken('anfrage');
       neue_anfrage_melden($e, $E);
-      antwort(['ok' => true, 'id' => $e['id'], 'auswahl' => auswahl_ausgabe($a), 'zahlung' => eintrag_zahlung($e, $E)], 201);
+      antwort(['ok' => true, 'id' => $e['id'], 'auswahl' => auswahl_ausgabe($a), 'zahlung' => anfrage_zahlung($e, $E)], 201);
 
     case $methode === 'GET' && $pfad === 'kalender.ics':
       $a = admin_daten();
