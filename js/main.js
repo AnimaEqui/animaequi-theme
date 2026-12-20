@@ -30,6 +30,86 @@ if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
   navigator.serviceWorker.register('/sw.js').catch(function () {});
 }
 
+// „Als App installieren“: Knopf im Seitenfuß und an Stellen mit data-app-install.
+// Android/Chrome/Edge: echter Installationsdialog. iPhone/iPad: kurze Anleitung (Teilen › Zum Home-Bildschirm).
+(function () {
+  var html = document.documentElement;
+  var alsApp = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+  if (alsApp) { html.classList.add('als-app'); return; }
+  var ua = navigator.userAgent || '';
+  var ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  var android = /Android/.test(ua);
+  var admin = document.body.classList.contains('admin');
+  var text = admin ? 'Kalender als App installieren' : 'Als App installieren';
+  var aufforderung = null;
+  var knoepfe = [];
+
+  function knopf(cls) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = cls;
+    b.textContent = text;
+    b.addEventListener('click', installieren);
+    knoepfe.push(b);
+    return b;
+  }
+  document.querySelectorAll('.site-footer').forEach(function (f) {
+    var span = document.createElement('span');
+    span.className = 'app-install-fuss';
+    span.appendChild(document.createTextNode(' · '));
+    span.appendChild(knopf('link-btn'));
+    f.appendChild(span);
+  });
+  document.querySelectorAll('[data-app-install]').forEach(function (p) {
+    p.appendChild(knopf('btn btn-outline-dark btn-sm'));
+  });
+  function zeigen(an) {
+    knoepfe.forEach(function (b) {
+      var ziel = b.closest('[data-app-install]') || b.closest('.app-install-fuss') || b;
+      ziel.hidden = !an;
+    });
+  }
+  zeigen(ios || android);
+
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    aufforderung = e;
+    zeigen(true);
+  });
+  window.addEventListener('appinstalled', function () { aufforderung = null; zeigen(false); });
+
+  function installieren() {
+    if (aufforderung) {
+      aufforderung.prompt();
+      aufforderung.userChoice.then(function (r) { if (r.outcome === 'accepted') zeigen(false); aufforderung = null; });
+      return;
+    }
+    anleitung();
+  }
+  function anleitung() {
+    var alt = document.querySelector('.app-hinweis');
+    if (alt) alt.remove();
+    var box = document.createElement('div');
+    box.className = 'cookie-hinweis app-hinweis';
+    box.setAttribute('role', 'dialog');
+    box.setAttribute('aria-label', 'So installierst du die App');
+    var p = document.createElement('p');
+    p.textContent = ios
+      ? 'Tippe in Safari unten auf das Teilen-Symbol (Quadrat mit Pfeil nach oben) und dann auf „Zum Home-Bildschirm“. ' +
+        (admin ? 'Der Kalender liegt dann als eigene App auf deinem Home-Bildschirm.' : 'AnimaEqui liegt dann als App auf deinem Home-Bildschirm.')
+      : 'Öffne das Menü deines Browsers (drei Punkte) und wähle „App installieren“ oder „Zum Startbildschirm hinzufügen“.';
+    var ok = document.createElement('button');
+    ok.type = 'button';
+    ok.className = 'btn btn-fill btn-sm';
+    ok.textContent = 'Alles klar';
+    ok.addEventListener('click', function () { box.remove(); });
+    box.appendChild(p);
+    box.appendChild(ok);
+    document.body.appendChild(box);
+    ok.focus();
+  }
+})();
+
 // Cookie-Hinweis: Die Seite nutzt nur technisch notwendige Speicherungen,
 // daher ein reiner Hinweis ohne Einwilligungsabfrage.
 (function () {
