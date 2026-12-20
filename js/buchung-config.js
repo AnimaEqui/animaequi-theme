@@ -40,17 +40,19 @@ window.BUCHUNG_CONFIG = {
   // Wie viele Vorschläge angezeigt werden
   anzahlVorschlaege: 6,
 
-  // Buchbare Leistungen (Preisliste Stand 07.12.2026). Dauer mit * = PLATZHALTER, bitte prüfen.
+  // Leistungsmodule (Stand 20.12.2026). Alle Module lassen sich frei kombinieren und gemeinsam buchen;
+  // Preis und Dauer einer Buchung sind die Summe der gewählten Module.
+  // nurMit = nur zusammen mit mindestens einem der genannten Module buchbar.
+  // Dauer mit * = PLATZHALTER, bitte prüfen.
   leistungen: [
     { id: 'training', name: 'Trainingseinheit', info: 'Bodenarbeit · Körperarbeit', dauer: 45, preis: 50 },
     { id: 'gesundheit', name: 'Akupressur & Heilströmen', info: '45–60 Minuten', dauer: 60, preis: 30 },
-    { id: 'analyse', name: 'Ist-Stand-Analyse', info: 'Körperanalyse', dauer: 30 /* * */, preis: 20 }
+    { id: 'analyse', name: 'Ist-Stand-Analyse', info: 'Körperanalyse', dauer: 30 /* * */, preis: 20 },
+    { id: 'trainingsplan', name: 'Individueller Trainingsplan für 3 Monate', info: 'Erstellung im Anschluss', dauer: 0 /* * */, preis: 30, nurMit: ['training', 'analyse'] }
   ],
 
-  // Zusatzleistungen, die nur mit bestimmten Leistungen buchbar sind
-  extras: [
-    { id: 'trainingsplan', name: 'Individueller Trainingsplan für 3 Monate', preis: 30, nurMit: ['training', 'analyse'] }
-  ],
+  // Früher: Zusatzleistungen. Der Trainingsplan ist jetzt ein normales Modul.
+  extras: [],
 
   // Fahrtkosten nach gefahrener Strecke (einfache Strecke, geschätzt): bis freiKm kostenfrei, danach pro km
   // Gilt immer, auch bei empfohlenen Terminen (Regelwerk 19.12.2026, Punkt 3 und 4)

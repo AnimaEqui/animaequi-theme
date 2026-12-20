@@ -57,8 +57,7 @@
         kopf.appendChild(el('strong', null, datumKurz(e.datum) + (e.start ? ', ' + e.start + '–' + e.ende + ' Uhr' : ' · Wunsch: ' + (e.wunschzeit || 'egal'))));
         if (e.typ === 'sonderanfrage') kopf.appendChild(el('span', 'tag-special', 'Sonderanfrage'));
         li.appendChild(kopf);
-        var extraNamen = (e.extras || []).map(function (id) { var x = (C.extras || []).filter(function (y) { return y.id === id; })[0]; return x ? x.name : id; });
-        li.appendChild(el('p', null, (LEIST[e.leistung] ? LEIST[e.leistung].name : 'Termin') + (extraNamen.length ? ' + ' + extraNamen.join(', ') : '') + ' · ' + (e.kunde ? e.kunde.name : '') + (e.kunde && e.kunde.pferd ? ' mit ' + e.kunde.pferd : '')));
+        li.appendChild(el('p', null, E.eintragTitel(e) + ' (ca. ' + E.eintragDauer(e) + ' Min.) · ' + (e.kunde ? e.kunde.name : '') + (e.kunde && e.kunde.pferd ? ' mit ' + e.kunde.pferd : '')));
         if (e.plz && E.fahrtkosten) {
           var fk = E.fahrtkosten(e.plz);
           if (fk) {
@@ -75,7 +74,7 @@
           var t = el('input'); t.type = 'time'; t.step = 900; t.value = e.wunschzeit === 'Nachmittag' ? '14:00' : e.wunschzeit === 'Abend' ? '17:00' : '10:00';
           lab.appendChild(t); akt.appendChild(lab);
           akt.appendChild(btn('Bestätigen', 'btn-dark', function () {
-            var dauer = (LEIST[e.leistung] || { dauer: 60 }).dauer;
+            var dauer = E.eintragDauer(e); // Summe aller gebuchten Module
             API.eintragAendern(e.id, { status: 'bestaetigt', start: t.value, ende: E.fmt(E.hm(t.value) + dauer) }).then(alles);
           }));
         } else {
@@ -112,7 +111,7 @@
           var li = el('li', 'ev ' + cls);
           var zeit = e.ganzerTag ? 'Ganzer Tag' : e.start ? e.start + '–' + e.ende : 'Zeit offen';
           li.appendChild(el('span', 'ev-time', zeit));
-          var titel = e.typ === 'blocker' ? (e.notiz || 'Blocker') : (LEIST[e.leistung] ? LEIST[e.leistung].name : 'Termin') + (e.kunde ? ' · ' + e.kunde.name : '');
+          var titel = e.typ === 'blocker' ? (e.notiz || 'Blocker') : E.eintragTitel(e) + (e.kunde ? ' · ' + e.kunde.name : '');
           li.appendChild(el('span', 'ev-title', titel));
           if (e.plz && e.typ !== 'blocker') li.appendChild(el('span', 'ev-place', 'PLZ ' + e.plz));
           if (e.typ === 'blocker') li.appendChild(btn('Entfernen', 'btn-link', function () { API.eintragLoeschen(e.id).then(alles); }, 'Blocker ' + titel + ' am ' + datumKurz(key) + ' entfernen'));

@@ -57,6 +57,28 @@ function leistung_finden(string $id, array $E): ?array {
   return null;
 }
 
+// Kombination mehrerer Leistungsmodule prüfen und zusammenrechnen (gleiche Logik wie auswahl() in js/termin-engine.js).
+// $ids: gewünschte Modul-IDs. Ergebnis: ['leistungen' => [...], 'ids' => [...], 'dauer' => Minuten, 'preis' => Euro]
+// oder ['fehler' => 'leer' | 'unbekannt' | 'nur_mit', ...].
+function auswahl_berechnen(array $ids, array $E): array {
+  $ids = array_values(array_unique(array_filter(array_map(fn($x) => is_string($x) ? trim($x) : '', $ids), fn($x) => $x !== '')));
+  if (!$ids) return ['fehler' => 'leer'];
+  foreach ($ids as $id) if (!leistung_finden($id, $E)) return ['fehler' => 'unbekannt', 'id' => $id];
+  $liste = array_values(array_filter($E['leistungen'], fn($l) => in_array($l['id'], $ids, true))); // Reihenfolge wie in den Einstellungen
+  foreach ($liste as $l) if (!empty($l['nurMit']) && !array_intersect($l['nurMit'], $ids)) return ['fehler' => 'nur_mit', 'id' => $l['id'], 'nurMit' => $l['nurMit']];
+  return ['leistungen' => $liste, 'ids' => array_column($liste, 'id'),
+    'dauer' => (int)array_sum(array_column($liste, 'dauer')), 'preis' => array_sum(array_map(fn($l) => $l['preis'] ?? 0, $liste))];
+}
+// Module eines gespeicherten Eintrags: Hauptleistung + weitere Module (Feld "extras").
+function eintrag_module(array $e, array $E): array {
+  $out = [];
+  foreach (array_merge([$e['leistung'] ?? ''], (array)($e['extras'] ?? [])) as $id) if (is_string($id) && ($l = leistung_finden($id, $E))) $out[$l['id']] = $l;
+  return array_values($out);
+}
+function eintrag_dauer(array $e, array $E): int { $d = (int)array_sum(array_column(eintrag_module($e, $E), 'dauer')); return $d > 0 ? $d : 60; }
+function eintrag_preis(array $e, array $E): float { return (float)array_sum(array_map(fn($l) => $l['preis'] ?? 0, eintrag_module($e, $E))); }
+function eintrag_titel(array $e, array $E): string { return implode(' + ', array_column(eintrag_module($e, $E), 'name')) ?: 'Termin'; }
+
 function fahrtkosten_berechnen(string $plz, array $E): ?array {
   $ziel = plz_koordinaten($plz); $home = plz_koordinaten($E['heimatPlz']);
   if (!$ziel) return null;
@@ -65,13 +87,13 @@ function fahrtkosten_berechnen(string $plz, array $E): ?array {
   return ['km' => $km, 'euro' => round(max(0, $km - $f['freiKm']) * $f['euroProKm'], 2)];
 }
 
-function vorschlaege_berechnen(string $kundenPlz, string $leistungId, array $eintraege, DateTimeImmutable $heute, array $E, ?int $anzahl = null): array {
+// $auswahl: Ergebnis von auswahl_berechnen() – die Termindauer ist die Summe aller gewählten Module.
+function vorschlaege_berechnen(string $kundenPlz, array $auswahl, array $eintraege, DateTimeImmutable $heute, array $E, ?int $anzahl = null): array {
   $ziel = plz_koordinaten($kundenPlz); $home = plz_koordinaten($E['heimatPlz']);
   if (!$ziel) return ['fehler' => 'plz'];
   $entf = dist_km($home, $ziel);
   if ($entf > $E['einsatzradiusKm']) return ['fehler' => 'radius', 'km' => (int)round($entf)];
-  $leistung = leistung_finden($leistungId, $E) ?? $E['leistungen'][0];
-  $dauer = $leistung['dauer']; $kand = [];
+  $dauer = $auswahl['dauer']; $kand = [];
   $proTag = [];
   foreach ($eintraege as $e) if (belegt($e)) $proTag[$e['datum']][] = $e;
 
@@ -115,5 +137,5 @@ function vorschlaege_berechnen(string $kundenPlz, string $leistungId, array $ein
     if ($bester) $kand[] = $bester;
   }
   usort($kand, fn($a, $b) => ($a['umweg'] <=> $b['umweg']) ?: strcmp($a['datum'], $b['datum']));
-  return ['leistung' => $leistung, 'entfernung' => (int)round($entf), 'fahrtkosten' => fahrtkosten_berechnen($kundenPlz, $E), 'liste' => array_slice($kand, 0, $anzahl ?? $E['anzahlVorschlaege'])];
+  return ['auswahl' => $auswahl, 'entfernung' => (int)round($entf), 'fahrtkosten' => fahrtkosten_berechnen($kundenPlz, $E), 'liste' => array_slice($kand, 0, $anzahl ?? $E['anzahlVorschlaege'])];
 }

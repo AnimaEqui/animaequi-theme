@@ -65,16 +65,46 @@
     return { km: km, euro: Math.round(euro * 100) / 100 };
   }
 
+  // ---------- Kombination von Leistungsmodulen ----------
+  // Gleiche Logik wie auswahl_berechnen() in api/lib/engine.php: Preis und Dauer sind die Summe der Module.
+  function leistungFinden(id) { return C.leistungen.filter(function (l) { return l.id === id; })[0] || null; }
+  function auswahl(ids) {
+    if (typeof ids === 'string') ids = ids.split(',');
+    ids = (ids || []).filter(function (x, i, a) { return x && a.indexOf(x) === i; });
+    if (!ids.length) return { fehler: 'leer' };
+    for (var i = 0; i < ids.length; i++) if (!leistungFinden(ids[i])) return { fehler: 'unbekannt', id: ids[i] };
+    var liste = C.leistungen.filter(function (l) { return ids.indexOf(l.id) >= 0; });
+    for (i = 0; i < liste.length; i++) {
+      var nm = liste[i].nurMit || [];
+      if (nm.length && !nm.some(function (x) { return ids.indexOf(x) >= 0; })) return { fehler: 'nur_mit', id: liste[i].id, nurMit: nm };
+    }
+    return {
+      leistungen: liste, ids: liste.map(function (l) { return l.id; }),
+      dauer: liste.reduce(function (s, l) { return s + (l.dauer || 0); }, 0),
+      preis: liste.reduce(function (s, l) { return s + (l.preis || 0); }, 0)
+    };
+  }
+  // Module eines gespeicherten Eintrags: Hauptleistung + weitere Module (Feld "extras")
+  function eintragModule(e) {
+    var out = [];
+    [e.leistung].concat(e.extras || []).forEach(function (id) { var l = leistungFinden(id); if (l && out.indexOf(l) < 0) out.push(l); });
+    return out;
+  }
+  function eintragDauer(e) { return eintragModule(e).reduce(function (s, l) { return s + (l.dauer || 0); }, 0) || 60; }
+  function eintragTitel(e) { return eintragModule(e).map(function (l) { return l.name; }).join(' + ') || 'Termin'; }
+
   // ---------- Vorschläge berechnen ----------
   // eintraege: [{ datum:'YYYY-MM-DD', start:'HH:MM', ende:'HH:MM', ganzerTag, plz, typ, status }]
-  function vorschlaege(kundenPlz, leistungId, eintraege, heute) {
+  // ids: gewählte Module (Liste oder einzelne ID). Die Termindauer ist die Summe aller Module.
+  function vorschlaege(kundenPlz, ids, eintraege, heute) {
+    var wahl = auswahl(ids && ids.length ? ids : [C.leistungen[0].id]);
+    if (wahl.fehler) return { fehler: 'leistungen', grund: wahl.fehler };
     var ziel = koordinaten(kundenPlz), home = koordinaten(C.heimatPlz);
     if (!ziel) return { fehler: 'plz' };
     var entfernung = distKm(home, ziel);
     if (entfernung > C.einsatzradiusKm) return { fehler: 'radius', km: Math.round(entfernung) };
 
-    var leistung = C.leistungen.filter(function (l) { return l.id === leistungId; })[0] || C.leistungen[0];
-    var dauer = leistung.dauer, kandidaten = [];
+    var dauer = wahl.dauer, kandidaten = [];
 
     for (var i = C.vorlaufTage; i < C.vorlaufTage + C.suchzeitraumTage; i++) {
       var d = new Date(heute); d.setDate(d.getDate() + i);
@@ -116,7 +146,7 @@
       if (bester) kandidaten.push(bester);
     }
     kandidaten.sort(function (a, b) { return (a.umweg - b.umweg) || (a.datum < b.datum ? -1 : 1); });
-    return { leistung: leistung, entfernung: Math.round(entfernung), fahrtkosten: fahrtkosten(kundenPlz), liste: kandidaten.slice(0, C.anzahlVorschlaege) };
+    return { auswahl: wahl, entfernung: Math.round(entfernung), fahrtkosten: fahrtkosten(kundenPlz), liste: kandidaten.slice(0, C.anzahlVorschlaege) };
   }
 
   // ---------- Demo-Daten ----------
@@ -138,7 +168,8 @@
       var nachbarn = naheplz.filter(function (p) { return distKm(zentrum, PLZ[p]) < 15; });
       var t = az.beginn + 30 + Math.floor(r() * 3) * 30;
       for (var k = 0; k < anzahl; k++) {
-        var l = C.leistungen[Math.floor(r() * C.leistungen.length)];
+        var buchbar = C.leistungen.filter(function (x) { return x.dauer > 0; });
+        var l = buchbar[Math.floor(r() * buchbar.length)];
         if (t + l.dauer > az.ende) break;
         out.push({
           id: 'demo' + (n++), typ: 'buchung', status: r() < 0.25 ? 'offen' : 'bestaetigt',
@@ -152,6 +183,7 @@
   }
 
   window.TerminEngine = {
+    auswahl: auswahl, eintragModule: eintragModule, eintragDauer: eintragDauer, eintragTitel: eintragTitel,
     koordinaten: koordinaten, distKm: distKm, vorschlaege: vorschlaege, fahrtkosten: fahrtkosten, demoEintraege: demoEintraege,
     arbeitszeit: arbeitszeit, istFeiertag: istFeiertag, hm: hm, fmt: fmt, iso: iso, vonIso: vonIso, config: C
   };
