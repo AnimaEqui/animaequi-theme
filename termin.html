@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Termin buchen – AnimaEqui</title>
+<meta name="description" content="Termin bei AnimaEqui – Franziska Koch anfragen: PLZ eingeben und passende Terminvorschläge auf der Tour sehen.">
+<meta name="theme-color" content="#0d0b09">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="assets/img/apple-touch-icon.png">
+<link rel="apple-touch-icon" href="assets/img/icon-192.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<a class="skip" href="#inhalt">Zum Inhalt springen</a>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="index.html">AnimaEqui</a>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="hauptmenue">Menü</button>
+    <nav class="main-nav" id="hauptmenue" aria-label="Hauptmenü">
+      <ul>
+        <li><a href="index.html#huf">Hufbearbeitung</a></li>
+        <li><a href="index.html#training">Pferdetraining</a></li>
+        <li><a href="index.html#gesundheit">Pferdegesundheit</a></li>
+        <li><a href="index.html#preise">Preise</a></li>
+        <li><a href="index.html#ueber">Über mich</a></li>
+        <li><a href="index.html#kontakt">Kontakt</a></li>
+        <li><a class="btn" href="termin.html" aria-current="page">Termin buchen</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main id="inhalt" class="booking-page">
+  <div class="wrap">
+    <div class="section-head">
+      <h1>Termin buchen</h1>
+      <p>Ich bin freitagnachmittags und samstags auf Tour. Mit deiner Postleitzahl zeige ich dir Termine, an denen ich ohnehin in deiner Nähe bin.</p>
+      <span class="preview-badge" id="preview-badge">Vorschau mit Beispieldaten – es wird nichts gebucht</span>
+    </div>
+
+    <div class="search-summary" id="search-summary" hidden>
+      <p id="search-text"></p>
+      <button type="button" class="btn btn-outline-dark" id="change-plz">PLZ oder Leistung ändern</button>
+    </div>
+
+    <div id="start-hint" class="empty-state">
+      <p>Gib deine Postleitzahl ein, um passende Termine zu sehen.</p>
+      <button type="button" class="btn btn-dark" id="open-plz">Postleitzahl eingeben</button>
+    </div>
+
+    <p id="error" class="error" role="alert" hidden></p>
+
+    <section id="results" aria-labelledby="results-title" hidden>
+      <h2 id="results-title" class="results-title">Vorschläge für dich</h2>
+      <p id="fahrt-hinweis" class="fahrt-hinweis" hidden></p>
+      <ul class="slots" id="slot-list"></ul>
+      <div class="special-hint">
+        <p><strong>Kein passender Termin dabei?</strong> An anderen Wochentagen komme ich auf Sonderanfrage.</p>
+        <button type="button" class="btn btn-outline-dark" id="open-special">Sonderanfrage stellen</button>
+      </div>
+    </section>
+
+    <section id="request" class="request" aria-labelledby="request-title" hidden>
+      <h2 id="request-title" class="results-title">Deine Anfrage</h2>
+      <p id="request-slot" class="request-slot"></p>
+      <div id="price-box" class="price-box" hidden></div>
+      <form id="request-form" novalidate>
+        <div class="form-grid">
+          <div class="field special-only"><label for="r-datum">Wunschdatum</label><input id="r-datum" name="datum" type="date"></div>
+          <div class="field special-only"><label for="r-zeit">Tageszeit</label>
+            <select id="r-zeit" name="wunschzeit"><option>Egal</option><option>Vormittag</option><option>Nachmittag</option><option>Abend</option></select></div>
+          <div class="field"><label for="r-name">Dein Name</label><input id="r-name" name="name" type="text" autocomplete="name" required></div>
+          <div class="field"><label for="r-tel">Telefon</label><input id="r-tel" name="telefon" type="tel" autocomplete="tel"></div>
+          <div class="field"><label for="r-mail">E-Mail</label><input id="r-mail" name="email" type="email" autocomplete="email" required></div>
+          <div class="field"><label for="r-pferd">Name des Pferdes</label><input id="r-pferd" name="pferd" type="text"></div>
+          <div class="field field-wide"><label for="r-adresse">Stalladresse (Straße, PLZ, Ort)</label><input id="r-adresse" name="adresse" type="text" autocomplete="street-address" required></div>
+          <div class="hp" aria-hidden="true"><label for="r-web">Website</label><input id="r-web" name="website" type="text" tabindex="-1" autocomplete="off"></div>
+          <div class="field field-wide"><label for="r-msg">Was sollte ich vorab wissen?</label><textarea id="r-msg" name="nachricht" rows="3"></textarea></div>
+        </div>
+        <p class="hint">Deine Anfrage ist erst nach meiner Bestätigung ein fester Termin.</p>
+        <button type="submit" class="btn btn-dark" id="request-submit">Termin anfragen</button>
+        <p id="request-note" class="hint" role="status"></p>
+      </form>
+    </section>
+
+    <details class="demo-info">
+      <summary>So entstehen die Vorschläge</summary>
+      <p>Für jeden Freitagnachmittag und Samstag der nächsten acht Wochen prüft das System, wo dein Termin in die bestehende Tour passt: mit Fahrzeit vom vorherigen und zum nächsten Termin. Tage, an denen ich schon in deiner Nähe bin, kommen nach oben, weil sie am wenigsten zusätzlichen Fahrweg brauchen. Feiertage, geblockte Zeiten und volle Tage werden übersprungen.</p>
+      <p id="demo-hinweis">Im Prototyp sind die bereits gebuchten Termine Beispieldaten. Deine Anfrage wird nur in diesem Browser gespeichert und erscheint im Admin-Kalender.</p>
+    </details>
+  </div>
+</main>
+
+<dialog id="plz-dialog" class="plz-dialog" aria-labelledby="plz-title">
+  <form id="plz-form" method="dialog" novalidate>
+    <h2 id="plz-title">Wo steht dein Pferd?</h2>
+    <p>Mit deiner Postleitzahl finde ich Termine, an denen ich in deiner Gegend bin.</p>
+    <div class="field">
+      <label for="plz">Postleitzahl</label>
+      <input id="plz" name="plz" type="text" inputmode="numeric" autocomplete="postal-code" maxlength="5" pattern="[0-9]{5}" required>
+    </div>
+    <fieldset>
+      <legend>Was braucht dein Pferd?</legend>
+      <div class="chips" id="service-chips"></div>
+    </fieldset>
+    <div id="extras-box" class="extras" hidden></div>
+    <p id="plz-error" class="error" role="alert" hidden></p>
+    <div class="dialog-actions">
+      <button type="button" class="btn btn-outline-dark" id="plz-cancel">Abbrechen</button>
+      <button type="submit" class="btn btn-dark">Termine anzeigen</button>
+    </div>
+  </form>
+</dialog>
+
+<footer class="site-footer">
+  AnimaEqui · Franziska Koch<br>
+  <a href="impressum.html">Impressum</a> · <a href="datenschutz.html">Datenschutz</a> · <a href="admin.html">Admin</a>
+</footer>
+
+<script src="js/main.js"></script>
+<script src="js/plz-daten.js"></script>
+<script src="js/buchung-config.js"></script>
+<script src="js/termin-engine.js"></script>
+<script src="js/termin-api.js"></script>
+<script src="js/termin.js"></script>
+</body>
+</html>

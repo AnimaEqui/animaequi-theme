@@ -1,0 +1,78 @@
+<?php
+// E-Mails und Kalender-Abo (iCalendar)
+
+function mail_senden(string $an, string $betreff, string $text): void {
+  $k = konfig();
+  if (!$an || !$k['absender']) return;
+  $kopf = "From: AnimaEqui <{$k['absender']}>\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit";
+  @mail($an, '=?UTF-8?B?' . base64_encode($betreff) . '?=', $text, $kopf);
+}
+
+function datum_de(string $iso): string {
+  $wt = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+  $d = new DateTimeImmutable($iso);
+  return $wt[(int)$d->format('w')] . ', ' . $d->format('d.m.Y');
+}
+
+function neue_anfrage_melden(array $e, array $E): void {
+  $k = konfig();
+  $l = leistung_finden($e['leistung'] ?? '', $E);
+  $zeit = $e['start'] ? "{$e['start']}–{$e['ende']} Uhr" : 'Wunsch: ' . ($e['wunschzeit'] ?? 'egal');
+  $kd = $e['kunde'];
+  $text = ($e['typ'] === 'sonderanfrage' ? "Neue SONDERANFRAGE\n\n" : "Neue Terminanfrage\n\n")
+    . datum_de($e['datum']) . ", $zeit\n" . ($l['name'] ?? '') . (!empty($e['extras']) ? ' + ' . implode(', ', $e['extras']) : '') . "\n"
+    . (($fk = fahrtkosten_berechnen($e['plz'], $E)) ? "Entfernung {$fk['km']} km, Fahrtkosten: "
+      . (!$fk['euro'] ? 'kostenfrei' : (($e['typ'] === 'buchung' && !empty($E['fahrtkosten']['entfaelltBeiVorschlag'])) ? 'entfallen (Vorschlagstermin)' : number_format($fk['euro'], 2, ',', '.') . ' €')) . "\n" : '') . "\n"
+    . "Name: {$kd['name']}\nPferd: " . ($kd['pferd'] ?? '') . "\nTelefon: " . ($kd['telefon'] ?? '') . "\nE-Mail: {$kd['email']}\n"
+    . "Adresse: {$kd['adresse']}\n\n" . ($e['nachricht'] ? "Nachricht:\n{$e['nachricht']}\n\n" : '')
+    . "Bestätigen im Admin-Kalender: {$k['website_url']}/admin/\n";
+  mail_senden($k['benachrichtigung_an'], 'Neue Terminanfrage – ' . datum_de($e['datum']), $text);
+}
+
+function kunde_informieren(array $e, string $status, array $E): void {
+  $k = konfig();
+  if (!$k['kunden_mails'] || empty($e['kunde']['email'])) return;
+  $l = leistung_finden($e['leistung'] ?? '', $E);
+  $wann = datum_de($e['datum']) . ($e['start'] ? ", {$e['start']} Uhr" : '');
+  if ($status === 'bestaetigt') {
+    $betreff = 'Dein Termin ist bestätigt';
+    $text = "Hallo {$e['kunde']['name']},\n\nich freue mich: Dein Termin ({$l['name']}) am $wann ist bestätigt.\n\nBis bald\nFranziska Koch\nAnimaEqui\n";
+  } else {
+    $betreff = 'Deine Terminanfrage';
+    $text = "Hallo {$e['kunde']['name']},\n\nleider klappt der Termin am $wann nicht. Schau gern nach einem anderen Termin: {$k['website_url']}/termin/\n\nViele Grüße\nFranziska Koch\nAnimaEqui\n";
+  }
+  mail_senden($e['kunde']['email'], $betreff, $text);
+}
+
+function ics_erzeugen(array $eintraege, array $E): string {
+  $esc = fn($s) => str_replace(["\\", ",", ";", "\n"], ["\\\\", "\\,", "\\;", "\\n"], (string)$s);
+  $z = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//AnimaEqui//Termine//DE', 'CALSCALE:GREGORIAN',
+    'X-WR-CALNAME:AnimaEqui Termine', 'X-WR-TIMEZONE:Europe/Berlin', 'REFRESH-INTERVAL;VALUE=DURATION:PT15M'];
+  $stamp = gmdate('Ymd\THis\Z');
+  foreach ($eintraege as $e) {
+    if (in_array($e['status'], ['abgelehnt', 'storniert'], true) || !$e['start']) continue;
+    $l = leistung_finden($e['leistung'] ?? '', $E);
+    $titel = $e['typ'] === 'blocker' ? ($e['notiz'] ?: 'Blocker')
+      : ($e['status'] === 'offen' ? '[Anfrage] ' : '') . ($l['name'] ?? 'Termin') . ($e['kunde'] ? ' – ' . $e['kunde']['name'] : '');
+    $z[] = 'BEGIN:VEVENT'; $z[] = 'UID:' . $e['id'] . '@animaequi'; $z[] = 'DTSTAMP:' . $stamp;
+    $tag = str_replace('-', '', $e['datum']);
+    if ($e['ganzerTag']) {
+      $z[] = 'DTSTART;VALUE=DATE:' . $tag;
+      $z[] = 'DTEND;VALUE=DATE:' . (new DateTimeImmutable($e['datum']))->modify('+1 day')->format('Ymd');
+    } else {
+      $z[] = 'DTSTART;TZID=Europe/Berlin:' . $tag . 'T' . str_replace(':', '', $e['start']) . '00';
+      $z[] = 'DTEND;TZID=Europe/Berlin:' . $tag . 'T' . str_replace(':', '', $e['ende']) . '00';
+    }
+    $z[] = 'SUMMARY:' . $esc($titel);
+    if ($e['kunde']) {
+      $z[] = 'LOCATION:' . $esc($e['kunde']['adresse'] ?? ('PLZ ' . $e['plz']));
+      $z[] = 'DESCRIPTION:' . $esc(implode("\n", array_filter([
+        !empty($e['kunde']['pferd']) ? 'Pferd: ' . $e['kunde']['pferd'] : '',
+        !empty($e['kunde']['telefon']) ? 'Tel: ' . $e['kunde']['telefon'] : '',
+        $e['kunde']['email'] ?? '', $e['nachricht'] ?? ''])));
+    }
+    $z[] = 'END:VEVENT';
+  }
+  $z[] = 'END:VCALENDAR';
+  return implode("\r\n", $z) . "\r\n";
+}

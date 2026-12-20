@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kalender (Admin) – AnimaEqui</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0d0b09">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="assets/img/apple-touch-icon.png">
+<link rel="apple-touch-icon" href="assets/img/icon-192.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="admin">
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="index.html">AnimaEqui</a>
+    <div class="admin-head">
+      <span class="admin-label">Kalender · Admin</span>
+      <button type="button" class="btn" id="logout" hidden>Abmelden</button>
+    </div>
+  </div>
+</header>
+
+<main id="inhalt" class="admin-main">
+  <!-- Login -->
+  <section id="login-view" class="wrap login-box" aria-labelledby="login-title">
+    <h1 id="login-title">Anmelden</h1>
+    <p class="preview-badge" id="demo-badge">Vorschau: Passwort „demo“, noch kein echter Schutz</p>
+    <form id="login-form" novalidate>
+      <div class="field"><label for="user">Benutzername</label><input id="user" type="text" autocomplete="username"></div>
+      <div class="field"><label for="pw">Passwort</label><input id="pw" type="password" autocomplete="current-password"></div>
+      <p id="login-error" class="error" role="alert" hidden></p>
+      <button type="submit" class="btn btn-dark">Anmelden</button>
+    </form>
+  </section>
+
+  <!-- Admin -->
+  <div id="admin-view" class="wrap admin-wrap" hidden>
+    <section aria-labelledby="req-title" class="panel">
+      <div class="panel-head">
+        <h2 id="req-title">Offene Anfragen <span class="count" id="req-count"></span></h2>
+      </div>
+      <ul class="req-list" id="req-list"></ul>
+    </section>
+
+    <section aria-labelledby="cal-title" class="panel">
+      <div class="panel-head">
+        <h2 id="cal-title">Kalender</h2>
+        <div class="week-nav">
+          <button type="button" class="btn btn-outline-dark btn-sm" id="prev-week" aria-label="Vorherige Woche">‹</button>
+          <button type="button" class="btn btn-outline-dark btn-sm" id="this-week">Heute</button>
+          <button type="button" class="btn btn-outline-dark btn-sm" id="next-week" aria-label="Nächste Woche">›</button>
+        </div>
+      </div>
+      <p class="week-label" id="week-label" aria-live="polite"></p>
+      <div class="legend">
+        <span><i class="dot dot-ok"></i>Bestätigt</span><span><i class="dot dot-open"></i>Anfrage offen</span><span><i class="dot dot-block"></i>Blocker</span>
+      </div>
+      <div class="week" id="week"></div>
+    </section>
+
+    <section aria-labelledby="block-title" class="panel">
+      <h2 id="block-title">Blocker eintragen</h2>
+      <form id="block-form" class="block-form" novalidate>
+        <div class="field"><label for="b-datum">Datum</label><input id="b-datum" type="date" required></div>
+        <div class="field"><label for="b-von">Von</label><input id="b-von" type="time" value="13:00" step="900"></div>
+        <div class="field"><label for="b-bis">Bis</label><input id="b-bis" type="time" value="18:00" step="900"></div>
+        <div class="field"><label for="b-notiz">Notiz</label><input id="b-notiz" type="text" placeholder="z. B. Privat, Fortbildung"></div>
+        <label class="check"><input id="b-ganz" type="checkbox"> Ganzer Tag</label>
+        <button type="submit" class="btn btn-dark">Blocker speichern</button>
+        <p id="block-note" class="hint" role="status"></p>
+      </form>
+    </section>
+
+    <section aria-labelledby="exp-title" class="panel">
+      <h2 id="exp-title">Kalender-App</h2>
+      <div id="abo-server" hidden>
+        <p>Diese Adresse in Apple Kalender (Ablage › Neues Kalenderabonnement), Google Kalender (Andere Kalender › Per URL) oder Outlook eintragen. Termine, Anfragen und Blocker erscheinen dann automatisch und aktualisieren sich laufend.</p>
+        <div class="field"><label for="abo-url">Kalender-Abo-Adresse (geheim halten)</label><input id="abo-url" type="text" readonly></div>
+        <div class="actions"><button type="button" class="btn btn-dark" id="abo-copy">Adresse kopieren</button></div>
+        <p class="hint" id="abo-note" role="status"></p>
+      </div>
+      <div id="abo-lokal">
+        <p>Alle Termine und Blocker als Kalenderdatei für Apple Kalender, Google Kalender oder Outlook. Auf dem Server wird daraus ein Kalender-Abo, das sich automatisch aktualisiert.</p>
+        <div class="actions">
+          <button type="button" class="btn btn-dark" id="ics">Kalenderdatei herunterladen (.ics)</button>
+          <button type="button" class="btn btn-outline-dark" id="reset">Demo-Daten zurücksetzen</button>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script src="js/main.js"></script>
+<script src="js/plz-daten.js"></script>
+<script src="js/buchung-config.js"></script>
+<script src="js/termin-engine.js"></script>
+<script src="js/termin-api.js"></script>
+<script src="js/admin.js"></script>
+</body>
+</html>

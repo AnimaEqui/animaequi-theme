@@ -1,0 +1,178 @@
+<?php
+// ============================================================
+//  AnimaEqui Termin-API (für Website und App)
+//  Aufruf: /api/index.php/<pfad>   z. B. /api/index.php/vorschlaege?plz=35037&leistung=huf
+// ============================================================
+declare(strict_types=1);
+date_default_timezone_set('Europe/Berlin');
+header('Content-Type: application/json; charset=utf-8');
+header('X-Content-Type-Options: nosniff');
+header('Cache-Control: no-store');
+
+function konfig(): array {
+  static $k = null;
+  if ($k === null) {
+    $f = __DIR__ . '/config.php';
+    if (!is_file($f)) antwort(['ok' => false, 'fehler' => 'config_fehlt'], 500);
+    $k = require $f;
+  }
+  return $k;
+}
+function einstellungen(): array { static $e = null; return $e ??= require __DIR__ . '/einstellungen.php'; }
+function antwort(array $daten, int $code = 200): never {
+  http_response_code($code);
+  echo json_encode($daten, JSON_UNESCAPED_UNICODE);
+  exit;
+}
+function eingabe(): array {
+  $d = json_decode(file_get_contents('php://input') ?: '{}', true);
+  return is_array($d) ? $d : [];
+}
+function text(mixed $v, int $max): string { return mb_substr(trim((string)($v ?? '')), 0, $max); }
+function ist_datum(string $s): bool { $d = DateTimeImmutable::createFromFormat('!Y-m-d', $s); return $d && $d->format('Y-m-d') === $s; }
+function ist_zeit(string $s): bool { return (bool)preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $s); }
+function heute(): DateTimeImmutable { return new DateTimeImmutable('today'); }
+
+require __DIR__ . '/lib/db.php';
+require __DIR__ . '/lib/engine.php';
+require __DIR__ . '/lib/auth.php';
+require __DIR__ . '/lib/mitteilungen.php';
+
+$methode = $_SERVER['REQUEST_METHOD'];
+$pfad = trim($_SERVER['PATH_INFO'] ?? ($_GET['r'] ?? ''), '/');
+$E = einstellungen();
+
+// Schutz gegen Anfragen von fremden Websites: schreibende Aufrufe brauchen diesen Kopf.
+// (Browser senden eigene Köpfe nicht ohne Erlaubnis an andere Seiten; die App setzt ihn einfach mit.)
+if ($methode !== 'GET' && ($_SERVER['HTTP_X_ANIMAEQUI'] ?? '') !== '1') antwort(['ok' => false, 'fehler' => 'ungueltig'], 400);
+
+try {
+  switch (true) {
+    // ---------- Öffentlich ----------
+    case $methode === 'GET' && $pfad === 'einstellungen':
+      antwort(['ok' => true, 'einstellungen' => [
+        'arbeitszeiten' => (object)$E['arbeitszeiten'], 'freieTage' => $E['freieTage'],
+        'vorlaufTage' => $E['vorlaufTage'], 'suchzeitraumTage' => $E['suchzeitraumTage'],
+        'leistungen' => $E['leistungen'], 'extras' => $E['extras'], 'fahrtkosten' => $E['fahrtkosten'],
+        'zahlungsarten' => $E['zahlungsarten'], 'naheKm' => $E['naheKm'] ?? 25,
+      ]]);
+
+    case $methode === 'GET' && $pfad === 'leistungen':
+      antwort(['ok' => true, 'leistungen' => array_map(fn($l) => ['id' => $l['id'], 'name' => $l['name'], 'info' => $l['info'] ?? '', 'dauerMin' => $l['dauer'], 'preis' => $l['preis'] ?? null], $E['leistungen'])]);
+
+    case $methode === 'GET' && $pfad === 'vorschlaege':
+      $plz = text($_GET['plz'] ?? '', 5);
+      if (!preg_match('/^\d{5}$/', $plz)) antwort(['ok' => false, 'fehler' => 'plz']);
+      $r = vorschlaege_berechnen($plz, text($_GET['leistung'] ?? '', 30), eintraege_laden(heute()->format('Y-m-d')), heute(), $E);
+      if (isset($r['fehler'])) antwort(['ok' => false, 'fehler' => $r['fehler'], 'entfernungKm' => $r['km'] ?? null]);
+      antwort(['ok' => true, 'plz' => $plz, 'entfernungKm' => $r['entfernung'], 'fahrtkosten' => $r['fahrtkosten'],
+        'leistung' => ['id' => $r['leistung']['id'], 'name' => $r['leistung']['name'], 'dauerMin' => $r['leistung']['dauer']],
+        'vorschlaege' => array_map(fn($k) => ['datum' => $k['datum'], 'beginn' => $k['beginn'], 'ende' => $k['ende'],
+          'umwegKm' => (int)round($k['umweg']), 'naechsterTerminKm' => $k['naechsterKm'] === null ? null : (int)round($k['naechsterKm'])], $r['liste'])]);
+
+    case $methode === 'POST' && ($pfad === 'anfragen' || $pfad === 'sonderanfragen'):
+      $d = eingabe();
+      if (!empty($d['website'])) antwort(['ok' => true]); // Spam-Falle: unsichtbares Feld ausgefüllt
+      if (ereignis_zaehlen('anfrage', 3600) >= 10) antwort(['ok' => false, 'fehler' => 'zu_viele'], 429);
+      $k = $d['kunde'] ?? [];
+      $kunde = ['name' => text($k['name'] ?? '', 100), 'email' => text($k['email'] ?? '', 150), 'telefon' => text($k['telefon'] ?? '', 40),
+        'pferd' => text($k['pferd'] ?? '', 80), 'adresse' => text($k['adresse'] ?? '', 200)];
+      $plz = text($d['plz'] ?? '', 5); $datum = text($d['datum'] ?? '', 10); $leistung = text($d['leistung'] ?? '', 30);
+      if ($kunde['name'] === '' || !filter_var($kunde['email'], FILTER_VALIDATE_EMAIL) || $kunde['adresse'] === ''
+        || !preg_match('/^\d{5}$/', $plz) || !ist_datum($datum) || !leistung_finden($leistung, $E)) antwort(['ok' => false, 'fehler' => 'eingabe'], 422);
+      if ($datum < heute()->modify('+' . $E['vorlaufTage'] . ' days')->format('Y-m-d')) antwort(['ok' => false, 'fehler' => 'datum'], 422);
+      // Zusatzleistungen nur, wenn sie zur gewählten Leistung passen
+      $extras = [];
+      foreach ((array)($d['extras'] ?? []) as $x) foreach ($E['extras'] as $ex)
+        if ($ex['id'] === $x && in_array($leistung, $ex['nurMit'], true)) $extras[] = $ex['id'];
+      $e = ['id' => neue_id(), 'status' => 'offen', 'datum' => $datum, 'plz' => $plz, 'leistung' => $leistung, 'extras' => array_unique($extras),
+        'kunde' => $kunde, 'nachricht' => text($d['nachricht'] ?? '', 2000)];
+      if ($pfad === 'anfragen') {
+        // Ist der gewünschte Termin (noch) frei? Neu berechnen und vergleichen.
+        $r = vorschlaege_berechnen($plz, $leistung, eintraege_laden(heute()->format('Y-m-d')), heute(), $E, 500);
+        $frei = !isset($r['fehler']) && (bool)array_filter($r['liste'], fn($k) => $k['datum'] === $datum && $k['beginn'] === ($d['beginn'] ?? ''));
+        if (!$frei) antwort(['ok' => false, 'fehler' => 'vergeben'], 409);
+        $e += ['typ' => 'buchung', 'start' => $d['beginn'], 'ende' => fmt_min(hm($d['beginn']) + leistung_finden($leistung, $E)['dauer'])];
+      } else {
+        $e += ['typ' => 'sonderanfrage', 'wunschzeit' => text($d['wunschzeit'] ?? 'Egal', 20)];
+      }
+      eintrag_speichern($e);
+      ereignis_merken('anfrage');
+      neue_anfrage_melden($e, $E);
+      antwort(['ok' => true, 'id' => $e['id']], 201);
+
+    case $methode === 'GET' && $pfad === 'kalender.ics':
+      $a = admin_daten();
+      if (!$a || !hash_equals($a['abo_token'], (string)($_GET['token'] ?? ''))) antwort(['ok' => false], 403);
+      header('Content-Type: text/calendar; charset=utf-8');
+      header('Content-Disposition: inline; filename="animaequi.ics"');
+      echo ics_erzeugen(eintraege_laden(heute()->modify('-60 days')->format('Y-m-d')), $E);
+      exit;
+
+    // ---------- Admin ----------
+    case $methode === 'POST' && $pfad === 'admin/login':
+      $d = eingabe();
+      $r = anmelden(text($d['benutzer'] ?? '', 100), (string)($d['passwort'] ?? ''));
+      antwort($r, $r['ok'] ? 200 : ($r['fehler'] === 'gesperrt' ? 429 : 401));
+
+    case $methode === 'POST' && $pfad === 'admin/logout':
+      abmelden(); antwort(['ok' => true]);
+
+    case $methode === 'GET' && $pfad === 'admin/status':
+      antwort(['ok' => true, 'angemeldet' => ist_admin()]);
+
+    case $methode === 'GET' && $pfad === 'admin/eintraege':
+      nur_admin();
+      $von = text($_GET['von'] ?? '', 10); $bis = text($_GET['bis'] ?? '', 10);
+      antwort(['ok' => true, 'eintraege' => eintraege_laden(ist_datum($von) ? $von : null, ist_datum($bis) ? $bis : null)]);
+
+    case $methode === 'POST' && $pfad === 'admin/blocker':
+      nur_admin();
+      $d = eingabe(); $datum = text($d['datum'] ?? '', 10); $ganz = !empty($d['ganzerTag']);
+      $start = $ganz ? '00:00' : text($d['start'] ?? '', 5); $ende = $ganz ? '23:59' : text($d['ende'] ?? '', 5);
+      if (!ist_datum($datum) || !ist_zeit($start) || !ist_zeit($ende) || $start >= $ende) antwort(['ok' => false, 'fehler' => 'eingabe'], 422);
+      $e = ['id' => neue_id(), 'typ' => 'blocker', 'status' => 'bestaetigt', 'datum' => $datum, 'start' => $start, 'ende' => $ende,
+        'ganzerTag' => $ganz, 'notiz' => text($d['notiz'] ?? '', 200) ?: 'Blocker'];
+      eintrag_speichern($e);
+      antwort(['ok' => true, 'id' => $e['id']], 201);
+
+    case $methode === 'PATCH' && preg_match('#^admin/eintraege/([a-z0-9]+)$#', $pfad, $m) === 1:
+      nur_admin();
+      $e = eintrag_laden($m[1]);
+      if (!$e) antwort(['ok' => false, 'fehler' => 'nicht_gefunden'], 404);
+      $d = eingabe(); $set = []; $p = [];
+      if (isset($d['status'])) {
+        if (!in_array($d['status'], ['offen', 'bestaetigt', 'abgelehnt', 'storniert'], true)) antwort(['ok' => false, 'fehler' => 'eingabe'], 422);
+        $set[] = 'status = ?'; $p[] = $d['status'];
+      }
+      if (isset($d['start'])) {
+        $start = text($d['start'], 5);
+        if (!ist_zeit($start)) antwort(['ok' => false, 'fehler' => 'eingabe'], 422);
+        $dauer = leistung_finden($e['leistung'] ?? '', $E)['dauer'] ?? 60;
+        $set[] = 'start = ?'; $p[] = $start; $set[] = 'ende = ?'; $p[] = fmt_min(hm($start) + $dauer);
+      }
+      if (!$set) antwort(['ok' => false, 'fehler' => 'eingabe'], 422);
+      $set[] = 'geaendert = ?'; $p[] = gmdate('c'); $p[] = $e['id'];
+      db()->prepare('UPDATE eintraege SET ' . implode(', ', $set) . ' WHERE id = ?')->execute($p);
+      if (isset($d['status']) && $d['status'] !== $e['status'] && in_array($d['status'], ['bestaetigt', 'abgelehnt'], true)) {
+        kunde_informieren(eintrag_laden($e['id']), $d['status'], $E);
+      }
+      antwort(['ok' => true]);
+
+    case $methode === 'DELETE' && preg_match('#^admin/eintraege/([a-z0-9]+)$#', $pfad, $m) === 1:
+      nur_admin();
+      db()->prepare('DELETE FROM eintraege WHERE id = ?')->execute([$m[1]]);
+      antwort(['ok' => true]);
+
+    case $methode === 'GET' && $pfad === 'admin/abo':
+      nur_admin();
+      $a = admin_daten();
+      antwort(['ok' => true, 'url' => rtrim(konfig()['website_url'], '/') . '/api/kalender.ics?token=' . $a['abo_token']]);
+
+    default:
+      antwort(['ok' => false, 'fehler' => 'unbekannt'], 404);
+  }
+} catch (Throwable $t) {
+  error_log('AnimaEqui API: ' . $t->getMessage());
+  antwort(['ok' => false, 'fehler' => 'server'], 500);
+}

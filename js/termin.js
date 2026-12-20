@@ -1,0 +1,244 @@
+// Oberfläche der Seite "Termin buchen" – nutzt ausschließlich window.TerminAPI
+(function () {
+  var API = window.TerminAPI;
+  var $ = function (id) { return document.getElementById(id); };
+  var dialog = $('plz-dialog');
+  var C = window.BUCHUNG_CONFIG;
+  var state = { plz: '', leistung: null, leistungen: [], auswahl: null, extras: {}, fahrtkosten: null };
+  function euro(x) { return x.toFixed(2).replace('.', ',').replace(',00', '') + ' €'; }
+  function aktuelleLeistung() { return state.leistungen.filter(function (l) { return l.id === state.leistung; })[0] || {}; }
+  function passendeExtras() { return (C.extras || []).filter(function (x) { return x.nurMit.indexOf(state.leistung) >= 0; }); }
+
+  var WT = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+  var MON = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+  function datumText(iso) {
+    var p = iso.split('-'), d = new Date(+p[0], +p[1] - 1, +p[2]);
+    return WT[d.getDay()] + ', ' + d.getDate() + '. ' + MON[d.getMonth()];
+  }
+
+  // ----- Popup -----
+  function renderChips() {
+    var box = $('service-chips'); box.innerHTML = '';
+    state.leistungen.forEach(function (l) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'chip';
+      b.textContent = l.name + (l.preis != null ? ' · ' + euro(l.preis) : '');
+      b.setAttribute('aria-pressed', state.leistung === l.id ? 'true' : 'false');
+      b.addEventListener('click', function () { state.leistung = l.id; renderChips(); box.querySelector('[aria-pressed="true"]').focus(); });
+      box.appendChild(b);
+    });
+    renderExtras();
+  }
+  function renderExtras() {
+    var box = $('extras-box'), ex = passendeExtras();
+    box.innerHTML = ''; box.hidden = !ex.length;
+    ex.forEach(function (x) {
+      var lab = document.createElement('label'); lab.className = 'check';
+      var cb = document.createElement('input'); cb.type = 'checkbox'; cb.id = 'x-' + x.id; cb.checked = !!state.extras[x.id];
+      cb.addEventListener('change', function () { state.extras[x.id] = cb.checked; });
+      lab.appendChild(cb); lab.appendChild(document.createTextNode(' Zusätzlich: ' + x.name + ' (+' + euro(x.preis) + ')'));
+      box.appendChild(lab);
+    });
+  }
+  function gewaehlteExtras() { return passendeExtras().filter(function (x) { return state.extras[x.id]; }); }
+
+  // Preisberechnung: Leistung + Zusatz + Fahrtkosten.
+  // Bei einem vorgeschlagenen Termin entfallen die Kilometerkosten (fahrtkosten.entfaelltBeiVorschlag).
+  function berechne(sonder) {
+    var l = aktuelleLeistung(), fk = state.fahrtkosten, F = C.fahrtkosten || {};
+    var r = { zeilen: [], summe: 0, offen: false, ersparnis: 0 };
+    if (l.preis != null) { r.zeilen.push([l.name, euro(l.preis)]); r.summe += l.preis; } else { r.zeilen.push([l.name, 'auf Anfrage']); r.offen = true; }
+    gewaehlteExtras().forEach(function (x) { r.zeilen.push([x.name, euro(x.preis)]); r.summe += x.preis; });
+    if (fk) {
+      var label = 'Anfahrt (ca. ' + fk.km + ' km Fahrstrecke, ' + (F.freiKm || 0) + ' km frei)';
+      if (!fk.euro) r.zeilen.push([label, 'kostenfrei']);
+      else if (!sonder && F.entfaelltBeiVorschlag) { r.zeilen.push([label, 'entfällt']); r.ersparnis = fk.euro; }
+      else { r.zeilen.push([label, euro(fk.euro)]); r.summe += fk.euro; }
+    }
+    return r;
+  }
+
+  function preisbox() {
+    var r = berechne(state.sonder), box = $('price-box');
+    box.innerHTML = '';
+    var dl = document.createElement('dl');
+    r.zeilen.forEach(function (z) {
+      var dt = document.createElement('dt'); dt.textContent = z[0];
+      var dd = document.createElement('dd'); dd.textContent = z[1];
+      if (z[1] === 'entfällt') { dd.className = 'free'; dd.textContent = ''; var s = document.createElement('s'); s.textContent = euro(r.ersparnis); dd.appendChild(s); dd.appendChild(document.createTextNode(' entfällt')); }
+      dl.appendChild(dt); dl.appendChild(dd);
+    });
+    var dt = document.createElement('dt'); dt.className = 'sum'; dt.textContent = 'Gesamt';
+    var dd = document.createElement('dd'); dd.className = 'sum'; dd.textContent = euro(r.summe);
+    dl.appendChild(dt); dl.appendChild(dd);
+    box.appendChild(dl);
+    var p = document.createElement('p'); p.className = 'hint';
+    p.textContent = (r.ersparnis ? 'Du sparst ' + euro(r.ersparnis) + ' Fahrtkosten, weil du einen vorgeschlagenen Tourtermin wählst. ' :
+      '') +
+      'Bezahlung: ' + (C.zahlungsarten || []).join(', ') + '.';
+    box.appendChild(p);
+    box.hidden = false;
+  }
+
+
+  function oeffnen() {
+    $('plz').value = state.plz; $('plz-error').hidden = true;
+    if (typeof dialog.showModal === 'function') dialog.showModal(); else dialog.setAttribute('open', '');
+    $('plz').focus();
+  }
+  function schliessen() { if (dialog.open) dialog.close(); }
+
+  $('plz-cancel').addEventListener('click', schliessen);
+  $('open-plz').addEventListener('click', oeffnen);
+  $('change-plz').addEventListener('click', oeffnen);
+  $('plz').addEventListener('input', function () { this.value = this.value.replace(/\D/g, '').slice(0, 5); });
+
+  $('plz-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var plz = $('plz').value.trim();
+    if (!/^\d{5}$/.test(plz)) { zeigeDialogFehler('Bitte gib eine fünfstellige Postleitzahl ein.'); return; }
+    API.vorschlaege(plz, state.leistung).then(function (r) {
+      if (!r.ok && (r.fehler === 'netz' || r.fehler === 'server')) { zeigeDialogFehler('Die Terminsuche ist gerade nicht erreichbar. Bitte versuch es später noch einmal.'); return; }
+      if (!r.ok && r.fehler === 'plz') { zeigeDialogFehler('Diese Postleitzahl kenne ich leider nicht.'); return; }
+      state.plz = plz;
+      schliessen();
+      zeigeErgebnis(r);
+    });
+  });
+  function zeigeDialogFehler(t) { var el = $('plz-error'); el.textContent = t; el.hidden = false; $('plz').focus(); }
+
+  // ----- Ergebnisse -----
+  function zeigeErgebnis(r, behalteAnfrage) {
+    state.fahrtkosten = r.fahrtkosten || null;
+    $('start-hint').hidden = true;
+    $('search-summary').hidden = false;
+    if (!behalteAnfrage) $('request').hidden = true;
+    var err = $('error'); err.hidden = true;
+    var name = (state.leistungen.filter(function (l) { return l.id === state.leistung; })[0] || {}).name;
+    var ex = gewaehlteExtras().map(function (x) { return x.name; });
+    $('search-text').innerHTML = '';
+    var st = document.createElement('strong'); st.textContent = 'PLZ ' + state.plz;
+    $('search-text').appendChild(st);
+    $('search-text').appendChild(document.createTextNode(' · ' + name + (ex.length ? ' + ' + ex.join(', ') : '') +
+      (r.fahrtkosten ? ' · Anfahrt ca. ' + r.fahrtkosten.km + ' km' : '')));
+    var hinweis = $('fahrt-hinweis');
+    var empf = (r.vorschlaege || []).filter(function (v) { return v.naechsterTerminKm != null && v.naechsterTerminKm <= (C.naheKm || 25); }).length;
+    if (empf) {
+      hinweis.textContent = empf === 1 ? 'Empfohlen: An einem Termin bin ich ohnehin in deiner Nähe. Das hält die Fahrwege kurz.'
+        : 'Empfohlen: An ' + empf + ' Terminen bin ich ohnehin in deiner Nähe. Das hält die Fahrwege kurz.';
+      hinweis.hidden = false;
+    } else hinweis.hidden = true;
+
+    if (!r.ok && r.fehler === 'radius') {
+      $('results').hidden = true;
+      err.textContent = 'Deine PLZ liegt etwa ' + r.entfernungKm + ' km entfernt und damit außerhalb meines Einsatzgebiets. Schreib mir gern trotzdem über das Kontaktformular, vielleicht finden wir eine Lösung.';
+      err.hidden = false; return;
+    }
+    var list = $('slot-list'); list.innerHTML = '';
+    if (!r.vorschlaege.length) {
+      list.innerHTML = '<li class="hint">In den nächsten acht Wochen ist an meinen Tourtagen leider nichts mehr frei.</li>';
+      $('results').hidden = false; return;
+    }
+    r.vorschlaege.forEach(function (v, i) {
+      var li = document.createElement('li');
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'slot';
+      var nah = v.naechsterTerminKm != null && v.naechsterTerminKm <= (C.naheKm || 25);
+      var pr = berechne(false);
+      var slotPreis = pr.offen ? 'Preis auf Anfrage' : 'Gesamt ' + euro(pr.summe) + ' inkl. Anfahrt';
+      var tag = nah
+        ? 'Ich bin an diesem Tag schon in deiner Nähe (ca. ' + Math.max(1, v.naechsterTerminKm) + ' km)'
+        : 'Freier Termin';
+      b.innerHTML =
+        '<span class="slot-date">' + datumText(v.datum) + '</span>' +
+        '<span class="slot-time">' + v.beginn + ' – ' + v.ende + ' Uhr</span>' +
+        '<span class="slot-tag' + (nah ? ' slot-tag-tour' : '') + '">' + tag + '</span>' +
+        '<span class="slot-price">' + slotPreis + '</span>' +
+        (nah ? '<span class="slot-best">Empfohlen</span>' : '');
+      b.addEventListener('click', function () { waehle(v, b); });
+      li.appendChild(b); list.appendChild(li);
+    });
+    $('results').hidden = false;
+    if (!behalteAnfrage) { $('results-title').setAttribute('tabindex', '-1'); $('results-title').focus(); }
+  }
+
+  function modus(sonder) {
+    state.sonder = sonder;
+    Array.prototype.forEach.call(document.querySelectorAll('.special-only'), function (el) { el.hidden = !sonder; });
+    $('request-title').textContent = sonder ? 'Sonderanfrage' : 'Deine Anfrage';
+    $('request-submit').textContent = sonder ? 'Sonderanfrage senden' : 'Termin anfragen';
+    $('request-note').textContent = '';
+  }
+
+  $('open-special').addEventListener('click', function () {
+    state.auswahl = null;
+    Array.prototype.forEach.call(document.querySelectorAll('.slot'), function (s) { s.setAttribute('aria-pressed', 'false'); });
+    modus(true);
+    var min = new Date(); min.setDate(min.getDate() + 2);
+    $('r-datum').min = min.toISOString().slice(0, 10);
+    $('request-slot').textContent = 'Wunschtag außerhalb der regulären Tourtage. Ich melde mich, ob es klappt.';
+    preisbox();
+    $('request').hidden = false;
+    $('request').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+    $('r-datum').focus({ preventScroll: true });
+  });
+
+  function waehle(v, btn) {
+    modus(false);
+    state.auswahl = v;
+    Array.prototype.forEach.call(document.querySelectorAll('.slot'), function (s) { s.setAttribute('aria-pressed', 'false'); });
+    btn.setAttribute('aria-pressed', 'true');
+    $('request-slot').textContent = datumText(v.datum) + ', ' + v.beginn + ' – ' + v.ende + ' Uhr';
+    preisbox();
+    $('request-note').textContent = '';
+    $('request').hidden = false;
+    $('request').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+    $('r-name').focus({ preventScroll: true });
+  }
+
+  $('request-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var f = e.target, fehlt = [];
+    if (state.sonder && !f.datum.value) fehlt.push('Wunschdatum');
+    if (!f.name.value.trim()) fehlt.push('Name');
+    if (!/\S+@\S+\.\S+/.test(f.email.value)) fehlt.push('E-Mail');
+    if (!f.adresse.value.trim()) fehlt.push('Stalladresse');
+    if (fehlt.length) { $('request-note').textContent = 'Bitte ergänze: ' + fehlt.join(', ') + '.'; return; }
+    if (f.website && f.website.value) return; // Spam-Falle
+    var kunde = { name: f.name.value.trim(), email: f.email.value.trim(), telefon: f.telefon.value.trim(), pferd: f.pferd.value.trim(), adresse: f.adresse.value.trim() };
+    var p = state.sonder
+      ? API.sonderanfrageSenden({ datum: f.datum.value, wunschzeit: f.wunschzeit.value, plz: state.plz, leistung: state.leistung, extras: gewaehlteExtras().map(function (x) { return x.id; }), kunde: kunde, nachricht: f.nachricht.value })
+      : API.anfrageSenden({ datum: state.auswahl.datum, beginn: state.auswahl.beginn, ende: state.auswahl.ende, plz: state.plz, leistung: state.leistung, extras: gewaehlteExtras().map(function (x) { return x.id; }), kunde: kunde, nachricht: f.nachricht.value });
+    p.then(function (r) {
+      if (r && r.ok === false) {
+        if (r.fehler === 'vergeben') {
+          $('request-note').textContent = 'Dieser Termin wurde gerade vergeben. Ich habe die Vorschläge aktualisiert, bitte wähle einen neuen.';
+          API.vorschlaege(state.plz, state.leistung).then(function (x) { zeigeErgebnis(x); });
+        } else if (r.fehler === 'zu_viele') {
+          $('request-note').textContent = 'Zu viele Anfragen in kurzer Zeit. Bitte versuch es später noch einmal.';
+        } else {
+          $('request-note').textContent = 'Das hat leider nicht geklappt. Bitte prüfe deine Angaben oder schreib mir eine E-Mail.';
+        }
+        return;
+      }
+      f.reset();
+      $('request-note').textContent = 'Danke! Deine Anfrage ist eingegangen. Ich melde mich zur Bestätigung.' +
+        (API.modus === 'lokal' ? ' (Vorschau: gespeichert nur in diesem Browser, es wurde nichts verschickt.)' : '');
+      if (!state.sonder) API.vorschlaege(state.plz, state.leistung).then(function (r) { zeigeErgebnis(r, true); });
+    });
+  });
+
+  // ----- Start: Popup gleich beim Öffnen der Seite -----
+  if (API.modus === 'server') {
+    $('preview-badge').hidden = true;
+    var demoP = document.getElementById('demo-hinweis'); if (demoP) demoP.hidden = true;
+  }
+  API.leistungen().then(function (l) {
+    state.leistungen = l;
+    var wunsch = new URLSearchParams(location.search).get('leistung');
+    state.leistung = l.some(function (x) { return x.id === wunsch; }) ? wunsch : l[0].id;
+    renderChips();
+    modus(false);
+    oeffnen();
+  });
+})();

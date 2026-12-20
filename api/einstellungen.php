@@ -1,0 +1,37 @@
+<?php
+// ============================================================
+//  Einstellungen der Terminbuchung (gelten für Website und App).
+//  Werte mit PLATZHALTER bitte mit echten Angaben ersetzen.
+// ============================================================
+return [
+  'heimatPlz' => '89343',             // Jettingen-Scheppach
+  'einsatzradiusKm' => 80,
+
+  // Reguläre Tourtage (0 = Sonntag … 5 = Freitag, 6 = Samstag). Andere Tage nur auf Sonderanfrage.
+  'arbeitszeiten' => [
+    5 => ['13:00', '18:00'],          // Freitag Nachmittag – PLATZHALTER
+    6 => ['09:00', '17:00'],          // Samstag – PLATZHALTER
+  ],
+  'freieTage' => ['12-24', '12-31'],  // zusätzlich zu bundesweiten Feiertagen
+
+  'vorlaufTage' => 2,
+  'suchzeitraumTage' => 56,
+  'umwegFaktor' => 1.3,
+  'kmh' => 60,
+  'pufferMin' => 15,
+  'anzahlVorschlaege' => 6,
+
+  // Regelwerk Buchungstool Stand 19.12.2026. Dauer mit * = PLATZHALTER, bitte prüfen.
+  'leistungen' => [
+    ['id' => 'training', 'name' => 'Trainingseinheit', 'info' => 'Bodenarbeit · Körperarbeit', 'dauer' => 45, 'preis' => 50],
+    ['id' => 'gesundheit', 'name' => 'Akupressur & Heilströmen', 'info' => '45–60 Minuten', 'dauer' => 60, 'preis' => 30],
+    ['id' => 'analyse', 'name' => 'Ist-Stand-Analyse', 'info' => 'Körperanalyse', 'dauer' => 30 /* * */, 'preis' => 20],
+  ],
+  'extras' => [
+    ['id' => 'trainingsplan', 'name' => 'Individueller Trainingsplan für 3 Monate', 'preis' => 30, 'nurMit' => ['training', 'analyse']],
+  ],
+  // Gefahrene Strecke (einfache Strecke, geschätzt). Gilt immer, auch bei empfohlenen Terminen.
+  'fahrtkosten' => ['freiKm' => 20, 'euroProKm' => 0.5, 'entfaelltBeiVorschlag' => false],
+  'naheKm' => 25,
+  'zahlungsarten' => ['Barzahlung vor Ort', 'Überweisung', 'PayPal (zzgl. 1,60 €)'],
+];
