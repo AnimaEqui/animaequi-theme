@@ -19,8 +19,8 @@ window.BUCHUNG_CONFIG = {
   // Reguläre Arbeitszeiten je Wochentag (0 = Sonntag … 5 = Freitag, 6 = Samstag).
   // Alle anderen Tage nur auf Sonderanfrage.
   arbeitszeiten: {
-    5: ['13:00', '18:00'],   // Freitag Nachmittag – Uhrzeiten PLATZHALTER
-    6: ['09:00', '17:00']    // Samstag – Uhrzeiten PLATZHALTER
+    5: ['14:00', '18:00'],   // Freitag ab 14 Uhr
+    6: ['09:00', '16:00']    // Samstag bis 16 Uhr
   },
 
   // Zusätzliche freie Tage (Monat-Tag); bundesweite Feiertage sind automatisch frei

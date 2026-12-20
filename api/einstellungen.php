@@ -9,8 +9,8 @@ return [
 
   // Reguläre Tourtage (0 = Sonntag … 5 = Freitag, 6 = Samstag). Andere Tage nur auf Sonderanfrage.
   'arbeitszeiten' => [
-    5 => ['13:00', '18:00'],          // Freitag Nachmittag – PLATZHALTER
-    6 => ['09:00', '17:00'],          // Samstag – PLATZHALTER
+    5 => ['14:00', '18:00'],          // Freitag ab 14 Uhr (Ende 18 Uhr angenommen)
+    6 => ['09:00', '16:00'],          // Samstag bis 16 Uhr (Beginn 9 Uhr angenommen)
   ],
   'freieTage' => ['12-24', '12-31'],  // zusätzlich zu bundesweiten Feiertagen
 
