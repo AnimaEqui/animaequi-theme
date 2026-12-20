@@ -193,6 +193,7 @@ function animaequi_ausliefern(): void {
       $m['shortcuts'][$n]['url'] = $seite($s['url']);
       foreach ($s['icons'] ?? [] as $j => $i) $m['shortcuts'][$n]['icons'][$j]['src'] = $t . '/' . $i['src'];
     }
+    status_header(200); // WordPress hat die Adresse vorher als 404 markiert
     header('Content-Type: application/manifest+json; charset=utf-8');
     echo json_encode($m, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT);
     exit;
@@ -205,6 +206,7 @@ function animaequi_ausliefern(): void {
       'assets/fonts/lora-italic-500.woff2', 'assets/fonts/sourcesans3-normal-400.woff2'] as $d) $dateien[] = $t . '/' . $d;
     $js = file_get_contents(get_template_directory() . '/sw.js');
     $js = preg_replace('#var DATEIEN = \[.*?\];#s', 'var DATEIEN = ' . wp_json_encode($dateien, JSON_UNESCAPED_SLASHES) . ';', $js);
+    status_header(200); // WordPress hat die Adresse vorher als 404 markiert
     header('Content-Type: application/javascript; charset=utf-8');
     header('Service-Worker-Allowed: /');
     echo $js;
@@ -213,6 +215,7 @@ function animaequi_ausliefern(): void {
 
   // Suchmaschinen und KI-Assistenten: robots.txt, sitemap.xml, llms.txt
   if ($pfad === 'robots.txt') {
+    status_header(200);
     header('Content-Type: text/plain; charset=utf-8');
     echo "User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /admin/\nDisallow: /wp-admin/\n\n";
     // KI-Suchdienste ausdrücklich zulassen (GEO)
@@ -223,6 +226,7 @@ function animaequi_ausliefern(): void {
     exit;
   }
   if ($pfad === 'sitemap.xml') {
+    status_header(200);
     header('Content-Type: application/xml; charset=utf-8');
     echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n" . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
     foreach (['' => 'index.html', 'biotensegrales-training' => 'biotensegrales-training.html', 'termin' => 'termin.html'] as $seite => $datei) {
@@ -234,6 +238,7 @@ function animaequi_ausliefern(): void {
     exit;
   }
   if ($pfad === 'llms.txt') {
+    status_header(200);
     header('Content-Type: text/plain; charset=utf-8');
     echo str_replace('{{HOME}}', untrailingslashit(home_url()), file_get_contents(get_template_directory() . '/llms.txt'));
     exit;
