@@ -19,6 +19,8 @@ function dist_km(array $a, array $b): float {
 }
 function strasse_km(array $a, array $b, array $E): float { return dist_km($a, $b) * $E['umwegFaktor']; }
 function fahr_min(array $a, array $b, array $E): int { return (int)(ceil(strasse_km($a, $b, $E) / $E['kmh'] * 60 / 5) * 5); }
+// Wegezeit zwischen zwei Stationen: Fahrzeit + Puffer, immer auf die nächste halbe Stunde aufgerundet
+function wege_min(array $a, array $b, array $E): int { $r = $E['wegeRundungMin'] ?? 30; return (int)(ceil((fahr_min($a, $b, $E) + $E['pufferMin']) / $r) * $r); }
 function hm(string $s): int { [$h, $m] = explode(':', $s); return (int)$h * 60 + (int)$m; }
 function fmt_min(int $m): string { return sprintf('%02d:%02d', intdiv($m, 60), $m % 60); }
 
@@ -109,7 +111,7 @@ function vorschlaege_berechnen(string $kundenPlz, array $auswahl, array $eintrae
     $mitte = [];
     foreach ($tag as $e) {
       $pos = $e['plz'] ? plz_koordinaten($e['plz']) : null;
-      $mitte[] = ['start' => hm($e['start']), 'ende' => hm($e['ende']) + ($pos ? $E['pufferMin'] : 0), 'pos' => $pos, 'home' => false];
+      $mitte[] = ['start' => hm($e['start']), 'ende' => hm($e['ende']), 'pos' => $pos, 'home' => false];
     }
     usort($mitte, fn($a, $b) => $a['start'] <=> $b['start']);
     $stops = array_merge($stops, $mitte);
@@ -122,9 +124,10 @@ function vorschlaege_berechnen(string $kundenPlz, array $auswahl, array $eintrae
     for ($s = 0; $s < $n - 1; $s++) {
       $vor = $stops[$s]; $nach = $stops[$s + 1];
       $vorPos = $vor['pos'] ?? $vor['posVor'] ?? $home; $nachPos = $nach['pos'] ?? $nach['posNach'] ?? $home;
-      $frueh = $vor['home'] ? $az['beginn'] + fahr_min($home, $ziel, $E) : $vor['ende'] + fahr_min($vorPos, $ziel, $E);
+      // Vor jedem Termin: Fahrzeit + Puffer, auf halbe Stunde aufgerundet. Die Heimfahrt am Ende braucht keinen Puffer.
+      $frueh = ($vor['home'] ? $az['beginn'] : $vor['ende']) + wege_min($vorPos, $ziel, $E);
       $frueh = (int)(ceil($frueh / 15) * 15);
-      $spaet = $nach['start'] - fahr_min($ziel, $nachPos, $E) - $dauer - ($nach['home'] ? 0 : $E['pufferMin']);
+      $spaet = $nach['start'] - ($nach['home'] ? fahr_min($ziel, $nachPos, $E) : wege_min($ziel, $nachPos, $E)) - $dauer;
       $spaet = min((int)(floor($spaet / 15) * 15), $az['ende'] - $dauer);
       if ($frueh > $spaet) continue;
       $umweg = strasse_km($vorPos, $ziel, $E) + strasse_km($ziel, $nachPos, $E) - strasse_km($vorPos, $nachPos, $E);

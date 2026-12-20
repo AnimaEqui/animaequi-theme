@@ -20,6 +20,8 @@
   }
   function strasseKm(a, b) { return distKm(a, b) * C.umwegFaktor; }
   function fahrMin(a, b) { return Math.ceil(strasseKm(a, b) / C.kmh * 60 / 5) * 5; }
+  // Wegezeit zwischen zwei Stationen: Fahrzeit + Puffer, immer auf die nächste halbe Stunde aufgerundet
+  function wegeMin(a, b) { var r = C.wegeRundungMin || 30; return Math.ceil((fahrMin(a, b) + C.pufferMin) / r) * r; }
 
   // ---------- Zeit- und Datumshilfen ----------
   function hm(str) { var p = str.split(':'); return +p[0] * 60 + +p[1]; }
@@ -117,7 +119,7 @@
       // Stationen: Start zu Hause, belegte Zeiten (Blocker ohne Ort), Ende zu Hause
       var stops = [{ ende: az.beginn, pos: home, home: true }];
       tag.map(function (e) {
-        return { start: hm(e.start), ende: hm(e.ende) + (e.plz ? C.pufferMin : 0), pos: e.plz ? koordinaten(e.plz) : null };
+        return { start: hm(e.start), ende: hm(e.ende), pos: e.plz ? koordinaten(e.plz) : null };
       }).sort(function (a, b) { return a.start - b.start; }).forEach(function (s) { stops.push(s); });
       stops.push({ start: az.ende + 60, pos: home, home: true }); // Rückfahrt darf nach Feierabend enden
 
@@ -129,9 +131,10 @@
       for (s = 0; s < stops.length - 1; s++) {
         var vor = stops[s], nach = stops[s + 1];
         var vorPos = vor.pos || vor.posVor || home, nachPos = nach.pos || nach.posNach || home;
-        var frueh = vor.home ? az.beginn + fahrMin(home, ziel) : vor.ende + fahrMin(vorPos, ziel);
+        // Vor jedem Termin: Fahrzeit + Puffer, auf halbe Stunde aufgerundet. Die Heimfahrt am Ende braucht keinen Puffer.
+        var frueh = (vor.home ? az.beginn : vor.ende) + wegeMin(vorPos, ziel);
         frueh = Math.ceil(frueh / 15) * 15;
-        var spaet = nach.start - fahrMin(ziel, nachPos) - dauer - (nach.home ? 0 : C.pufferMin);
+        var spaet = nach.start - (nach.home ? fahrMin(ziel, nachPos) : wegeMin(ziel, nachPos)) - dauer;
         spaet = Math.min(Math.floor(spaet / 15) * 15, az.ende - dauer);
         if (frueh > spaet) continue;
         var umweg = strasseKm(vorPos, ziel) + strasseKm(ziel, nachPos) - strasseKm(vorPos, nachPos);
@@ -176,7 +179,7 @@
           datum: iso(d), start: fmt(t), ende: fmt(t + l.dauer), plz: nachbarn[Math.floor(r() * nachbarn.length)], leistung: l.id,
           kunde: { name: VORNAMEN[Math.floor(r() * 10)] + ' (Beispiel)', pferd: PFERDE[Math.floor(r() * 10)] }
         });
-        t += l.dauer + C.pufferMin + 45 + Math.floor(r() * 3) * 30;
+        t += l.dauer + 60 + Math.floor(r() * 3) * 30;
       }
     }
     return out;

@@ -18,7 +18,8 @@ return [
   'suchzeitraumTage' => 56,
   'umwegFaktor' => 1.3,
   'kmh' => 60,
-  'pufferMin' => 15,
+  'pufferMin' => 15,                  // Puffer, der zu jeder Fahrzeit dazukommt
+  'wegeRundungMin' => 30,             // Fahrzeit + Puffer wird immer auf volle halbe Stunden aufgerundet
   'anzahlVorschlaege' => 6,
 
   // Leistungsmodule (Stand 20.12.2026). Alle Module lassen sich frei kombinieren und gemeinsam buchen;

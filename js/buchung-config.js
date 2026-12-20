@@ -34,8 +34,10 @@ window.BUCHUNG_CONFIG = {
   umwegFaktor: 1.3,
   kmh: 60,
 
-  // Puffer nach jedem Termin in Minuten
+  // Puffer in Minuten, der zu jeder Fahrzeit dazukommt
   pufferMin: 15,
+  // Fahrzeit + Puffer wird immer auf volle halbe Stunden aufgerundet
+  wegeRundungMin: 30,
 
   // Wie viele Vorschläge angezeigt werden
   anzahlVorschlaege: 6,
