@@ -248,9 +248,10 @@
     if (f.website && f.website.value) return; // Spam-Falle
     var kunde = { name: f.name.value.trim(), email: f.email.value.trim(), telefon: f.telefon.value.trim(), pferd: f.pferd.value.trim(),
       strasse: f.strasse.value.trim(), plz: f.adrplz.value.trim(), ort: f.ort.value.trim() };
+    var unterlagen = (f.querySelector('input[name="unterlagen"]:checked') || {}).value || 'zugang';
     var p = state.sonder
-      ? API.sonderanfrageSenden({ datum: f.datum.value, wunschzeit: f.wunschzeit.value, plz: state.plz, leistungen: wahl().ids, zahlungsart: zahlungsart().id, kunde: kunde, nachricht: f.nachricht.value })
-      : API.anfrageSenden({ datum: state.auswahl.datum, beginn: state.auswahl.beginn, ende: state.auswahl.ende, plz: state.plz, leistungen: wahl().ids, zahlungsart: zahlungsart().id, kunde: kunde, nachricht: f.nachricht.value });
+      ? API.sonderanfrageSenden({ datum: f.datum.value, wunschzeit: f.wunschzeit.value, plz: state.plz, leistungen: wahl().ids, zahlungsart: zahlungsart().id, unterlagen: unterlagen, kunde: kunde, nachricht: f.nachricht.value })
+      : API.anfrageSenden({ datum: state.auswahl.datum, beginn: state.auswahl.beginn, ende: state.auswahl.ende, plz: state.plz, leistungen: wahl().ids, zahlungsart: zahlungsart().id, unterlagen: unterlagen, kunde: kunde, nachricht: f.nachricht.value });
     p.then(function (r) {
       if (r && r.ok === false) {
         if (r.fehler === 'vergeben') {

@@ -7,7 +7,8 @@
 //  /                 Startseite (index.html)
 //  /biotensegrales-training/   Erklärseite zum Training
 //  /termin/          Terminbuchung
-//  /admin/           Admin-Kalender
+//  /admin/           Admin-Kalender mit Kunden und Unterlagen
+//  /kunde/           Kundenbereich (Anmelden, Unterlagen abrufen)
 //  /impressum/, /datenschutz/
 //  /api/<pfad>       Termin-API, z. B. /api/vorschlaege?plz=89343&leistung=training
 //  /api/einrichten   Admin-Zugang einmalig anlegen
@@ -38,6 +39,7 @@ const ANIMAEQUI_SEITEN = [
   'termin'      => 'termin.html',
   'biotensegrales-training' => 'biotensegrales-training.html',
   'admin'       => 'admin.html',
+  'kunde'       => 'kunde.html',
   'impressum'   => 'impressum.html',
   'datenschutz' => 'datenschutz.html',
 ];
@@ -65,7 +67,7 @@ function animaequi_html(string $datei): string {
   $html = preg_replace('#(href|src)="(css|js|assets)/#', '$1="' . $t . '/$2/', $html);
   $html = str_replace('href="manifest.webmanifest"', 'href="' . esc_url(home_url('/manifest.webmanifest')) . '"', $html);
   $html = str_replace('href="admin.webmanifest"', 'href="' . esc_url(home_url('/admin.webmanifest')) . '"', $html);
-  $html = preg_replace_callback('#href="(index|termin|biotensegrales-training|admin|impressum|datenschutz)\.html([?\#][^"]*)?"#', function ($m) {
+  $html = preg_replace_callback('#href="(index|termin|biotensegrales-training|admin|kunde|impressum|datenschutz)\.html([?\#][^"]*)?"#', function ($m) {
     $url = animaequi_seite_url($m[1]);
     $rest = $m[2] ?? '';
     if ($m[1] === 'index' && str_starts_with($rest, '#')) return 'href="' . esc_url(home_url('/')) . $rest . '"';
@@ -191,9 +193,9 @@ function animaequi_root_inhalte(): array {
     }
     $inhalte[$datei] = ['application/manifest+json; charset=utf-8', json_encode($m, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT)];
   }
-  $dateien = [home_url('/'), home_url('/biotensegrales-training/'), home_url('/termin/'), home_url('/admin/'), home_url('/impressum/'), home_url('/datenschutz/')];
+  $dateien = [home_url('/'), home_url('/biotensegrales-training/'), home_url('/termin/'), home_url('/admin/'), home_url('/kunde/'), home_url('/impressum/'), home_url('/datenschutz/')];
   foreach (['css/style.css', 'js/main.js', 'js/plz-daten.js', 'js/buchung-config.js', 'js/termin-engine.js', 'js/termin-api.js',
-    'js/termin.js', 'js/admin.js', 'assets/img/logo.png', 'assets/img/icon-192.png', 'assets/img/apple-touch-icon-180.png', 'assets/fonts/lora-normal-500.woff2',
+    'js/termin.js', 'js/admin.js', 'js/kunden-api.js', 'js/kunde.js', 'js/admin-kunden.js', 'assets/img/logo.png', 'assets/img/icon-192.png', 'assets/img/apple-touch-icon-180.png', 'assets/fonts/lora-normal-500.woff2',
     'assets/fonts/lora-italic-500.woff2', 'assets/fonts/sourcesans3-normal-400.woff2'] as $d) $dateien[] = $t . '/' . $d;
   $js = (string) @file_get_contents(get_template_directory() . '/sw.js');
   $js = preg_replace('#var DATEIEN = \[.*?\];#s', 'var DATEIEN = ' . wp_json_encode($dateien, JSON_UNESCAPED_SLASHES) . ';', $js);
@@ -245,10 +247,10 @@ function animaequi_ausliefern(): void {
   if ($pfad === 'robots.txt') {
     status_header(200);
     header('Content-Type: text/plain; charset=utf-8');
-    echo "User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /admin/\nDisallow: /wp-admin/\n\n";
+    echo "User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /admin/\nDisallow: /kunde/\nDisallow: /wp-admin/\n\n";
     // KI-Suchdienste ausdrücklich zulassen (GEO)
     foreach (['GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'ClaudeBot', 'Claude-SearchBot', 'Claude-User', 'PerplexityBot', 'Perplexity-User', 'Google-Extended', 'Applebot-Extended', 'bingbot'] as $bot) {
-      echo "User-agent: $bot\nAllow: /\nDisallow: /api/\nDisallow: /admin/\nDisallow: /wp-admin/\n\n";
+      echo "User-agent: $bot\nAllow: /\nDisallow: /api/\nDisallow: /admin/\nDisallow: /kunde/\nDisallow: /wp-admin/\n\n";
     }
     echo 'Sitemap: ' . home_url('/sitemap.xml') . "\n";
     exit;
@@ -267,7 +269,8 @@ function animaequi_ausliefern(): void {
   }
   // Seiten
   if (array_key_exists($pfad, ANIMAEQUI_SEITEN)) {
-    if (!in_array($pfad, ['impressum', 'datenschutz'], true) && !animaequi_vorschau_erlaubt()) animaequi_vorschau_sperre();
+    // Kundenbereich bleibt erreichbar, damit Einladungslinks auch während der Aufbau-Phase funktionieren
+    if (!in_array($pfad, ['impressum', 'datenschutz', 'kunde'], true) && !animaequi_vorschau_erlaubt()) animaequi_vorschau_sperre();
     if (animaequi_vorschau_aktiv()) nocache_headers();
     status_header(200);
     header('Content-Type: text/html; charset=utf-8');
