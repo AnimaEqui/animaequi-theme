@@ -14,14 +14,44 @@
   });
 })();
 
-// Kontaktformular (noch ohne Versand)
+// Kontaktformular: sendet über die gemeinsame API (POST /api/kontakt), die auch die App nutzt
 (function () {
   var form = document.getElementById('contact-form');
   if (!form) return;
+  var note = document.getElementById('contact-note');
+  var btn = form.querySelector('button[type="submit"]');
+  var FEHLER = {
+    eingabe: 'Bitte gib deinen Namen, eine gültige E-Mail-Adresse und dein Anliegen an.',
+    zu_viele: 'Es wurden gerade sehr viele Nachrichten gesendet. Bitte versuch es später noch einmal oder schreib an kontakt@animaequi.de.',
+    versand: 'Die Nachricht konnte gerade nicht gesendet werden. Bitte schreib an kontakt@animaequi.de oder ruf an: 08285 9289083.'
+  };
   form.addEventListener('submit', function (e) {
     e.preventDefault();
-    document.getElementById('contact-note').textContent =
-      'Das Formular ist noch nicht angeschlossen. Bitte schreib vorerst per E-Mail.';
+    var f = form.elements;
+    var daten = { name: f.name.value.trim(), email: f.email.value.trim(), telefon: f.telefon.value.trim(),
+      nachricht: f.nachricht.value.trim(), website: f.website.value };
+    if (!daten.name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(daten.email) || daten.nachricht.length < 5) {
+      note.textContent = FEHLER.eingabe;
+      return;
+    }
+    btn.disabled = true;
+    note.textContent = 'Wird gesendet …';
+    fetch('/api/kontakt', {
+      method: 'POST', credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', 'X-AnimaEqui': '1' },
+      body: JSON.stringify(daten)
+    }).then(function (r) {
+      return r.json().catch(function () { return { ok: false, fehler: 'versand' }; });
+    }).then(function (r) {
+      if (r.ok) {
+        form.reset();
+        note.textContent = 'Danke für deine Nachricht! Ich melde mich so bald wie möglich bei dir.';
+      } else {
+        note.textContent = FEHLER[r.fehler] || FEHLER.versand;
+      }
+    }).catch(function () {
+      note.textContent = FEHLER.versand;
+    }).then(function () { btn.disabled = false; });
   });
 })();
 
