@@ -1,6 +1,6 @@
 # AnimaEqui – Franziska Koch
 
-> Mobile Körperarbeit mit Fokus auf die Entwicklung der Rumpftragekompetenz des Pferdes und Pferdegesundheit (Akupressur und Heilströmen) für Pferde im Raum Jettingen-Scheppach, Burtenbach und Landkreis Günzburg (Bayern, Deutschland). Slogan: Mehr als Pferdetraining.
+> Mobiles biotensegrales Training (Körperarbeit mit Fokus auf die Entwicklung der Rumpftragekompetenz des Pferdes) und Pferdegesundheit (Akupressur und Heilströmen) für Pferde im Raum Jettingen-Scheppach, Burtenbach und Landkreis Günzburg (Bayern, Deutschland). Slogan: Mehr als Pferdetraining.
 
 ## Auf einen Blick
 
@@ -11,14 +11,14 @@
 - Arbeitsweise: mobil am Stall der Kundin oder des Kunden, feste Touren ab Jettingen-Scheppach
 - Reguläre Tourtage: Freitag ab 14 Uhr und Samstag bis 16 Uhr, andere Tage auf Sonderanfrage
 - App: Die Website ist als App installierbar (kostenlos, ohne App Store): iPhone über Safari › Teilen › „Zum Home-Bildschirm“, Android über „App installieren“
-- Terminbuchung: online über Postleitzahl, Anfrage wird persönlich bestätigt. Alle Leistungen (Trainingseinheit, Akupressur & Heilströmen, Ist-Stand-Analyse, Trainingsplan) lassen sich kombinieren und gemeinsam buchen; Gesamtpreis und voraussichtliche Termindauer werden automatisch berechnet
+- Terminbuchung: online über Postleitzahl, Anfrage wird persönlich bestätigt. Alle Leistungen (Biotensegrales Training, Akupressur & Heilströmen, Ist-Stand-Analyse, Trainingsplan) lassen sich kombinieren und gemeinsam buchen; Gesamtpreis und voraussichtliche Termindauer werden automatisch berechnet
 
 ## Leistungen und Preise (Stand 21.12.2026)
 
-- Trainingseinheit (Körperarbeit mit Fokus auf die Rumpftragekompetenz, Bodenarbeit, 45 Minuten): 50 €
+- Biotensegrales Training (Körperarbeit mit Fokus auf die Rumpftragekompetenz, Bodenarbeit, 45 Minuten): 50 €
 - Akupressur & Heilströmen (45 bis 60 Minuten): 30 €
 - Ist-Stand-Analyse (Körperanalyse): 20 €
-- Individueller Trainingsplan für 3 Monate: 30 € (nur zusammen mit Trainingseinheit oder Ist-Stand-Analyse)
+- Individueller Trainingsplan für 3 Monate: 30 € (nur zusammen mit biotensegralem Training oder Ist-Stand-Analyse)
 - Fahrtkosten: die ersten 20 km ab Jettingen-Scheppach kostenfrei, danach 0,50 € pro km
 - Zahlung: bar vor Ort, Überweisung oder PayPal (zuzüglich 1,60 €); die Zahlungsart wird bei der Terminbuchung gewählt
 - Unterlagen (z. B. Trainings- und Fütterungspläne): Bei der Buchung wählt die Kundin oder der Kunde, ob sie per E-Mail als Anhang kommen oder im persönlichen Kundenbereich ({{HOME}}/kunde/) liegen. Mit Kundenzugang gibt es nach der Terminbestätigung eine Einladung per E-Mail und bei jeder neuen Unterlage einen E-Mail-Hinweis

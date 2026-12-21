@@ -47,7 +47,7 @@ window.BUCHUNG_CONFIG = {
   // nurMit = nur zusammen mit mindestens einem der genannten Module buchbar.
   // Dauer mit * = PLATZHALTER, bitte prüfen.
   leistungen: [
-    { id: 'training', name: 'Trainingseinheit', info: 'Bodenarbeit · Körperarbeit', dauer: 45, preis: 50 },
+    { id: 'training', name: 'Biotensegrales Training', info: 'Körperarbeit · Bodenarbeit', dauer: 45, preis: 50 },
     { id: 'gesundheit', name: 'Akupressur & Heilströmen', info: '45–60 Minuten', dauer: 60, preis: 30 },
     { id: 'analyse', name: 'Ist-Stand-Analyse', info: 'Körperanalyse', dauer: 30 /* * */, preis: 20 },
     { id: 'trainingsplan', name: 'Individueller Trainingsplan für 3 Monate', info: 'Erstellung im Anschluss', dauer: 0 /* * */, preis: 30, nurMit: ['training', 'analyse'] }
