@@ -55,6 +55,7 @@ require __DIR__ . '/lib/db.php';
 require __DIR__ . '/lib/engine.php';
 require __DIR__ . '/lib/auth.php';
 require __DIR__ . '/lib/mitteilungen.php';
+require __DIR__ . '/lib/kunden.php';
 
 $methode = $_SERVER['REQUEST_METHOD'];
 $pfad = trim($_SERVER['PATH_INFO'] ?? ($_GET['r'] ?? ''), '/');
@@ -129,6 +130,9 @@ try {
       } else {
         $e += ['typ' => 'sonderanfrage', 'wunschzeit' => text($d['wunschzeit'] ?? 'Egal', 20)];
       }
+      // Unterlagen (Trainings-, Fütterungspläne): über den Kundenbereich oder per E-Mail
+      $e['kunde']['unterlagen'] = in_array($d['unterlagen'] ?? '', ZUSTELLUNGEN, true) ? $d['unterlagen'] : 'email';
+      $e['kunde']['kundeId'] = kunde_aus_buchung($kunde, $e['kunde']['unterlagen']);
       eintrag_speichern($e);
       ereignis_merken('anfrage');
       neue_anfrage_melden($e, $E);
@@ -201,6 +205,7 @@ try {
       $mail = null;
       if (isset($d['status']) && $d['status'] !== $e['status'] && in_array($d['status'], ['bestaetigt', 'abgelehnt'], true)) {
         $mail = kunde_informieren(eintrag_laden($e['id']), $d['status'], $E);
+        if ($d['status'] === 'bestaetigt') einladung_nach_bestaetigung($e);
       }
       antwort(['ok' => true, 'mail' => $mail]);
 
@@ -254,6 +259,121 @@ try {
       nur_admin();
       $a = admin_daten();
       antwort(['ok' => true, 'url' => rtrim(konfig()['website_url'], '/') . '/api/kalender.ics?token=' . $a['abo_token']]);
+
+    // ---------- Kundenbereich (Kunde) ----------
+    // Anmeldung: Website bekommt ein httpOnly-Cookie, die App nutzt "schluessel" als "Authorization: Bearer …".
+    case $methode === 'POST' && $pfad === 'kunde/login':
+      $d = eingabe();
+      $r = kunde_anmelden(text($d['email'] ?? '', 150), (string)($d['passwort'] ?? ''));
+      antwort($r, $r['ok'] ? 200 : ($r['fehler'] === 'gesperrt' ? 429 : 401));
+
+    case $methode === 'POST' && $pfad === 'kunde/logout':
+      kunde_abmelden(); antwort(['ok' => true]);
+
+    case $methode === 'GET' && $pfad === 'kunde/status':
+      $k = angemeldeter_kunde();
+      antwort(['ok' => true, 'angemeldet' => (bool)$k, 'kunde' => $k ? kunde_ausgabe($k) : null]);
+
+    // Prüft einen Einladungs- oder Passwort-Link, bevor das Formular gezeigt wird
+    case $methode === 'GET' && $pfad === 'kunde/link':
+      if (ereignis_zaehlen('kunde_token', 900) >= 10) antwort(['ok' => false, 'fehler' => 'gesperrt'], 429);
+      $k = kunde_per_token(text($_GET['token'] ?? '', 100));
+      if (!$k) { ereignis_merken('kunde_token'); antwort(['ok' => false, 'fehler' => 'link_ungueltig'], 404); }
+      antwort(['ok' => true, 'name' => $k['name'], 'email' => $k['email'], 'art' => $k['token_art'], 'mindestlaenge' => KUNDE_MIN_PASSWORT]);
+
+    case $methode === 'POST' && $pfad === 'kunde/passwort':
+      $d = eingabe();
+      $r = kunde_passwort_setzen(text($d['token'] ?? '', 100), (string)($d['passwort'] ?? ''));
+      antwort($r, $r['ok'] ? 200 : ($r['fehler'] === 'gesperrt' ? 429 : 422));
+
+    // Passwort vergessen: antwortet immer gleich, damit nicht erkennbar ist, ob die E-Mail bekannt ist
+    case $methode === 'POST' && $pfad === 'kunde/passwort-vergessen':
+      $d = eingabe();
+      if (ereignis_zaehlen('kunde_vergessen', 3600) < 5) {
+        ereignis_merken('kunde_vergessen');
+        $k = kunde_per_email(text($d['email'] ?? '', 150));
+        if ($k && !empty($k['passwort_hash'])) passwort_link_senden($k);
+        elseif ($k) einladung_senden($k);
+      }
+      antwort(['ok' => true]);
+
+    case $methode === 'GET' && $pfad === 'kunde/dateien':
+      $k = nur_kunde();
+      antwort(['ok' => true, 'dateien' => dateien_von($k['id'])]);
+
+    // Datei abrufen: ?anzeigen=1 öffnet PDFs und Bilder im Browser, sonst Download
+    case $methode === 'GET' && preg_match('#^kunde/dateien/([a-z0-9]+)$#', $pfad, $m) === 1:
+      $k = nur_kunde();
+      $d = datei_laden($m[1]);
+      if (!$d || $d['kunde_id'] !== $k['id']) antwort(['ok' => false, 'fehler' => 'nicht_gefunden'], 404);
+      if (!$d['geoeffnet']) kunden_db()->prepare('UPDATE dateien SET geoeffnet = ? WHERE id = ?')->execute([jetzt_iso(), $d['id']]);
+      datei_senden($d, !empty($_GET['anzeigen']));
+
+    // ---------- Kundenbereich (Admin) ----------
+    case $methode === 'GET' && $pfad === 'admin/kunden':
+      nur_admin();
+      antwort(['ok' => true, 'kunden' => kunden_liste()]);
+
+    // Kunde anlegen; mit "einladen": true geht sofort die Einladung per E-Mail raus.
+    // Der Link kommt auch in der Antwort zurück, damit Franziska ihn z. B. per Messenger schicken kann.
+    case $methode === 'POST' && $pfad === 'admin/kunden':
+      nur_admin();
+      $d = eingabe();
+      $f = kunde_eingabe($d);
+      if (isset($f['fehler'])) antwort(['ok' => false, 'fehler' => $f['fehler']], 422);
+      $k = kunde_anlegen($f);
+      $link = !empty($d['einladen']) ? einladung_senden($k) : null;
+      antwort(['ok' => true, 'kunde' => kunde_ausgabe(kunde_laden($k['id']), true), 'einladungslink' => $link], 201);
+
+    case $methode === 'PATCH' && preg_match('#^admin/kunden/([a-z0-9]+)$#', $pfad, $m) === 1:
+      nur_admin();
+      if (!kunde_laden($m[1])) antwort(['ok' => false, 'fehler' => 'nicht_gefunden'], 404);
+      $f = kunde_eingabe(eingabe(), $m[1]);
+      if (isset($f['fehler'])) antwort(['ok' => false, 'fehler' => $f['fehler']], 422);
+      kunde_aendern($m[1], $f);
+      antwort(['ok' => true, 'kunde' => kunde_ausgabe(kunde_laden($m[1]), true)]);
+
+    // Kunde mit allen Dateien endgültig löschen
+    case $methode === 'DELETE' && preg_match('#^admin/kunden/([a-z0-9]+)$#', $pfad, $m) === 1:
+      nur_admin();
+      kunde_loeschen($m[1]);
+      antwort(['ok' => true]);
+
+    // Einladung (erneut) senden; funktioniert auch, wenn der Kunde schon ein Passwort hat (dann als neuer Passwort-Link)
+    case $methode === 'POST' && preg_match('#^admin/kunden/([a-z0-9]+)/einladen$#', $pfad, $m) === 1:
+      nur_admin();
+      $k = kunde_laden($m[1]);
+      if (!$k) antwort(['ok' => false, 'fehler' => 'nicht_gefunden'], 404);
+      antwort(['ok' => true, 'einladungslink' => einladung_senden($k)]);
+
+    case $methode === 'GET' && preg_match('#^admin/kunden/([a-z0-9]+)/dateien$#', $pfad, $m) === 1:
+      nur_admin();
+      if (!kunde_laden($m[1])) antwort(['ok' => false, 'fehler' => 'nicht_gefunden'], 404);
+      antwort(['ok' => true, 'dateien' => dateien_von($m[1])]);
+
+    // Datei hochladen (multipart/form-data): Feld "datei", optional "titel".
+    // Der Kunde wird immer benachrichtigt: Zustellung "email" = Datei als Anhang, "zugang" = Hinweis-Mail.
+    case $methode === 'POST' && preg_match('#^admin/kunden/([a-z0-9]+)/dateien$#', $pfad, $m) === 1:
+      nur_admin();
+      $k = kunde_laden($m[1]);
+      if (!$k) antwort(['ok' => false, 'fehler' => 'nicht_gefunden'], 404);
+      if (empty($_FILES['datei'])) antwort(['ok' => false, 'fehler' => (int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 0 ? 'zu_gross' : 'upload'], 422);
+      $d = datei_hochladen($k, $_FILES['datei'], text($_POST['titel'] ?? '', 150));
+      if (isset($d['fehler'])) antwort(['ok' => false, 'fehler' => $d['fehler'], 'maxMb' => DATEI_MAX_MB], 422);
+      $zugestellt = neue_datei_zustellen($k, $d); // immer: Anhang per E-Mail oder Hinweis-Mail auf den Kundenbereich
+      antwort(['ok' => true, 'datei' => datei_ausgabe($d), 'zugestellt' => $zugestellt], 201);
+
+    case $methode === 'GET' && preg_match('#^admin/dateien/([a-z0-9]+)$#', $pfad, $m) === 1:
+      nur_admin();
+      $d = datei_laden($m[1]);
+      if (!$d) antwort(['ok' => false, 'fehler' => 'nicht_gefunden'], 404);
+      datei_senden($d, !empty($_GET['anzeigen']));
+
+    case $methode === 'DELETE' && preg_match('#^admin/dateien/([a-z0-9]+)$#', $pfad, $m) === 1:
+      nur_admin();
+      $d = datei_laden($m[1]);
+      if ($d) datei_loeschen($d);
+      antwort(['ok' => true]);
 
     default:
       antwort(['ok' => false, 'fehler' => 'unbekannt'], 404);

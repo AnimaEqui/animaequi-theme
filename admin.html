@@ -71,6 +71,27 @@
       <div class="week" id="week"></div>
     </section>
 
+    <section aria-labelledby="kunden-title" class="panel" id="kunden-panel">
+      <div class="panel-head">
+        <h2 id="kunden-title">Kunden und Unterlagen <span class="count" id="kunden-count"></span></h2>
+        <div class="field kunden-suche"><label for="k-suche" class="sr-only">Kunden suchen</label><input id="k-suche" type="search" placeholder="Kunden suchen"></div>
+      </div>
+      <p class="hint">Kunden aus Terminbuchungen erscheinen hier automatisch. Unterlagen gehen je nach Wahl des Kunden per E-Mail als Anhang raus oder liegen im Kundenbereich, dann bekommt der Kunde eine Hinweis-Mail.</p>
+      <details class="kunde-neu">
+        <summary>Kunden selbst anlegen</summary>
+        <form id="kunde-form" class="block-form" novalidate>
+          <div class="field"><label for="k-name">Name</label><input id="k-name" type="text" required></div>
+          <div class="field"><label for="k-email">E-Mail</label><input id="k-email" type="email" required></div>
+          <div class="field"><label for="k-pferd">Pferd</label><input id="k-pferd" type="text"></div>
+          <div class="field"><label for="k-zustellung">Unterlagen</label><select id="k-zustellung"><option value="zugang">Über Kundenzugang</option><option value="email">Per E-Mail</option></select></div>
+          <label class="check"><input id="k-einladen" type="checkbox" checked> Einladung gleich senden</label>
+          <button type="submit" class="btn btn-dark">Kunden anlegen</button>
+          <p id="kunde-note" class="hint" role="status"></p>
+        </form>
+      </details>
+      <ul class="kunden-liste" id="kunden-liste"></ul>
+    </section>
+
     <section aria-labelledby="block-title" class="panel">
       <h2 id="block-title">Blocker eintragen</h2>
       <form id="block-form" class="block-form" novalidate>
@@ -124,5 +145,7 @@
 <script src="js/termin-engine.js"></script>
 <script src="js/termin-api.js"></script>
 <script src="js/admin.js"></script>
+<script src="js/kunden-api.js"></script>
+<script src="js/admin-kunden.js"></script>
 </body>
 </html>

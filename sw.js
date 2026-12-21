@@ -1,10 +1,10 @@
 // Service Worker: macht die Seite als App installierbar und offline lesbar.
 // Bei Änderungen an Dateien die Versionsnummer erhöhen.
-var CACHE = 'animaequi-v13';
+var CACHE = 'animaequi-v15';
 var DATEIEN = [
-  './', 'index.html', 'biotensegrales-training.html', 'termin.html', 'admin.html', 'impressum.html', 'datenschutz.html',
+  './', 'index.html', 'biotensegrales-training.html', 'termin.html', 'admin.html', 'kunde.html', 'impressum.html', 'datenschutz.html',
   'css/style.css', 'js/main.js', 'js/plz-daten.js', 'js/buchung-config.js',
-  'js/termin-engine.js', 'js/termin-api.js', 'js/termin.js', 'js/admin.js',
+  'js/termin-engine.js', 'js/termin-api.js', 'js/termin.js', 'js/admin.js', 'js/kunden-api.js', 'js/kunde.js', 'js/admin-kunden.js',
   'assets/img/logo.png', 'assets/img/icon-192.png', 'assets/img/apple-touch-icon-180.png',
   'assets/fonts/lora-normal-500.woff2', 'assets/fonts/lora-italic-500.woff2', 'assets/fonts/sourcesans3-normal-400.woff2'
 ];

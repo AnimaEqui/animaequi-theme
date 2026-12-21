@@ -83,6 +83,19 @@ function anamnesebogen_senden(array $e): array {
   return ['gesendet' => $ok, 'anhang' => $ok, 'grund' => $ok ? null : 'mail_fehler'];
 }
 
+// E-Mail mit einer Datei im Anhang (Unterlagen für Kunden mit Zustellung "email")
+function mail_mit_anhang(string $an, string $betreff, string $text, string $pfad, string $dateiname, string $typ): void {
+  $k = konfig();
+  if (!$an || !$k['absender'] || !is_file($pfad)) return;
+  $grenze = 'ae' . bin2hex(random_bytes(12));
+  $name = '=?UTF-8?B?' . base64_encode($dateiname) . '?=';
+  $kopf = "From: AnimaEqui <{$k['absender']}>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=\"$grenze\"";
+  $body = "--$grenze\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit\r\n\r\n$text\r\n"
+    . "--$grenze\r\nContent-Type: " . strtok($typ, ';') . "; name=\"$name\"\r\nContent-Transfer-Encoding: base64\r\n"
+    . "Content-Disposition: attachment; filename=\"$name\"\r\n\r\n" . chunk_split(base64_encode((string)file_get_contents($pfad))) . "--$grenze--\r\n";
+  @mail($an, '=?UTF-8?B?' . base64_encode($betreff) . '?=', $body, $kopf);
+}
+
 function datum_de(string $iso): string {
   $wt = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
   $d = new DateTimeImmutable($iso);
