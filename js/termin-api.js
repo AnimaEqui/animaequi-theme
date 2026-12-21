@@ -18,6 +18,13 @@
 //    POST   /api/index.php/admin/blocker
 //    PATCH  /api/index.php/admin/eintraege/:id      bestätigen, ablehnen, Uhrzeit setzen
 //    DELETE /api/index.php/admin/eintraege/:id
+//    POST   /api/index.php/admin/eintraege/:id/anamnesebogen   Erstanamnesebogen (erneut) an den Kunden senden
+//    GET    /api/index.php/admin/anamnesebogen      Ist ein Bogen hinterlegt? (Name, Größe, Datum)
+//    POST   /api/index.php/admin/anamnesebogen?name=…   PDF hochladen (Body = PDF-Datei, Content-Type application/pdf)
+//    GET    /api/index.php/admin/anamnesebogen/datei     hinterlegtes PDF ansehen
+//    DELETE /api/index.php/admin/anamnesebogen
+//  E-Mails an Kunden (Server): Eingangsbestätigung nach jeder Anfrage, Bestätigung mit
+//  Erstanamnesebogen im Anhang (erster Termin je E-Mail-Adresse), Absage. PATCH antwortet mit "mail".
 //    GET    /api/index.php/kalender.ics?token=…     Abo für Apple/Google/Outlook-Kalender
 // ============================================================
 (function () {
@@ -180,6 +187,10 @@
       return ok(z.join('\r\n'));
     },
 
+    anamnesebogen: function () { return ok(null); },
+    anamnesebogenHochladen: function () { return ok({ ok: false, fehler: 'nur_server' }); },
+    anamnesebogenLoeschen: function () { return ok({ ok: false, fehler: 'nur_server' }); },
+    anamnesebogenSenden: function () { return ok({ ok: false, fehler: 'nur_server' }); },
     demoZuruecksetzen: function () { try { localStorage.removeItem(KEY); } catch (e) {} speicherFehlt = null; laden(); return ok({ ok: true }); }
   };
 
@@ -220,6 +231,16 @@
     eintragAendern: function (id, aenderung) { return rufe('PATCH', 'admin/eintraege/' + encodeURIComponent(id), aenderung); },
     eintragLoeschen: function (id) { return rufe('DELETE', 'admin/eintraege/' + encodeURIComponent(id)); },
     aboUrl: function () { return rufe('GET', 'admin/abo').then(function (r) { return r.url || null; }); },
+    anamnesebogen: function () { return rufe('GET', 'admin/anamnesebogen').then(function (r) { return r.ok ? r.bogen : null; }); },
+    anamnesebogenHochladen: function (datei) {
+      return fetch(BASIS + '/admin/anamnesebogen?' + q({ name: datei.name }), { method: 'POST', credentials: 'same-origin',
+        headers: { 'X-AnimaEqui': '1', 'Content-Type': 'application/pdf' }, body: datei }).then(function (r) {
+        return r.json().catch(function () { return { ok: false, fehler: r.status === 413 ? 'zu_gross' : 'server' }; });
+      }, function () { return { ok: false, fehler: 'netz' }; });
+    },
+    anamnesebogenLoeschen: function () { return rufe('DELETE', 'admin/anamnesebogen'); },
+    anamnesebogenSenden: function (id) { return rufe('POST', 'admin/eintraege/' + encodeURIComponent(id) + '/anamnesebogen', {}); },
+    anamnesebogenUrl: BASIS + '/admin/anamnesebogen/datei',
     icsExport: function () { return Promise.resolve(null); },
     demoZuruecksetzen: function () { return Promise.resolve({ ok: false }); }
   };

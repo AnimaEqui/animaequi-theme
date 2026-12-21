@@ -265,7 +265,7 @@
         return;
       }
       f.reset(); f.adrplz.value = state.plz;
-      $('request-note').textContent = 'Danke! Deine Anfrage ist eingegangen. Ich melde mich zur Bestätigung. Den Erstanamnesebogen sende ich dir an deine E-Mail-Adresse.' +
+      $('request-note').textContent = 'Danke! Deine Anfrage ist eingegangen. Du bekommst gleich eine Eingangsbestätigung per E-Mail. Sobald ich den Termin bestätige, schicke ich dir die Bestätigung und beim ersten Termin meinen Erstanamnesebogen.' +
         (API.modus === 'lokal' ? ' (Vorschau: gespeichert nur in diesem Browser, es wurde nichts verschickt.)' : '');
       // PayPal gewählt und Zahlungslink eingerichtet: direkt zur Zahlung weiterleiten können
       var pay = $('paypal-box'); pay.innerHTML = ''; pay.hidden = true;

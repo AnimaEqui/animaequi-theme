@@ -22,7 +22,7 @@
 - Fahrtkosten: die ersten 20 km ab Jettingen-Scheppach kostenfrei, danach 0,50 € pro km
 - Zahlung: bar vor Ort, Überweisung oder PayPal (zuzüglich 1,60 €); die Zahlungsart wird bei der Terminbuchung gewählt
 - Unterlagen (z. B. Trainings- und Fütterungspläne): Bei der Buchung wählt die Kundin oder der Kunde, ob sie per E-Mail als Anhang kommen oder im persönlichen Kundenbereich ({{HOME}}/kunde/) liegen. Mit Kundenzugang gibt es nach der Terminbestätigung eine Einladung per E-Mail und bei jeder neuen Unterlage einen E-Mail-Hinweis
-- Nach der Buchung: Der Erstanamnesebogen wird an die angegebene E-Mail-Adresse gesendet (E-Mail und Anfahrtsadresse sind Pflichtangaben)
+- Nach der Buchung: sofortige Eingangsbestätigung per E-Mail; mit der persönlichen Terminbestätigung kommt beim ersten Termin der Erstanamnesebogen als PDF (E-Mail und Anfahrtsadresse sind Pflichtangaben)
 
 ## Biotensegrales Training (Kurzfassung)
 
