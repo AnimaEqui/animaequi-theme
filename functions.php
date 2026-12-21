@@ -7,7 +7,8 @@
 //  /                 Startseite (index.html)
 //  /biotensegrales-training/   Erklärseite zum Training
 //  /termin/          Terminbuchung
-//  /admin/           Admin-Kalender
+//  /admin/           Admin-Kalender mit Kunden und Unterlagen
+//  /kunde/           Kundenbereich (Anmelden, Unterlagen abrufen)
 //  /impressum/, /datenschutz/
 //  /api/<pfad>       Termin-API, z. B. /api/vorschlaege?plz=89343&leistung=training
 //  /api/einrichten   Admin-Zugang einmalig anlegen
@@ -38,6 +39,7 @@ const ANIMAEQUI_SEITEN = [
   'termin'      => 'termin.html',
   'biotensegrales-training' => 'biotensegrales-training.html',
   'admin'       => 'admin.html',
+  'kunde'       => 'kunde.html',
   'impressum'   => 'impressum.html',
   'datenschutz' => 'datenschutz.html',
 ];
@@ -65,7 +67,7 @@ function animaequi_html(string $datei): string {
   $html = preg_replace('#(href|src)="(css|js|assets)/#', '$1="' . $t . '/$2/', $html);
   $html = str_replace('href="manifest.webmanifest"', 'href="' . esc_url(home_url('/manifest.webmanifest')) . '"', $html);
   $html = str_replace('href="admin.webmanifest"', 'href="' . esc_url(home_url('/admin.webmanifest')) . '"', $html);
-  $html = preg_replace_callback('#href="(index|termin|biotensegrales-training|admin|impressum|datenschutz)\.html([?\#][^"]*)?"#', function ($m) {
+  $html = preg_replace_callback('#href="(index|termin|biotensegrales-training|admin|kunde|impressum|datenschutz)\.html([?\#][^"]*)?"#', function ($m) {
     $url = animaequi_seite_url($m[1]);
     $rest = $m[2] ?? '';
     if ($m[1] === 'index' && str_starts_with($rest, '#')) return 'href="' . esc_url(home_url('/')) . $rest . '"';
@@ -163,6 +165,59 @@ add_action('admin_init', function () {
   }, 'reading', 'animaequi_vorschau');
 });
 
+// ---------------------------------------------------------------------------
+// Dateien im Hauptverzeichnis: sw.js, manifest.webmanifest, admin.webmanifest, llms.txt
+// Der Server bei Strato beantwortet Adressen mit Dateiendung, die es nicht als
+// Datei gibt, immer mit Status 404, auch wenn WordPress den Inhalt liefert.
+// Browser registrieren dann keinen Service Worker (keine App-Installation) und
+// KI-Crawler halten llms.txt für fehlend. Deshalb legt das Theme diese Dateien
+// nach jedem Update als echte Dateien ins WordPress-Hauptverzeichnis.
+// ---------------------------------------------------------------------------
+function animaequi_root_inhalte(): array {
+  static $inhalte = null;
+  if ($inhalte !== null) return $inhalte;
+  $t = get_template_directory_uri();
+  $inhalte = [];
+  $seite = function (string $url): string {
+    $name = basename($url, '.html');
+    return animaequi_seite_url(($name === '' || $name === '.') ? 'index' : $name);
+  };
+  foreach (['manifest.webmanifest', 'admin.webmanifest'] as $datei) {
+    $m = json_decode((string) @file_get_contents(get_template_directory() . '/' . $datei), true);
+    if (!is_array($m)) continue;
+    foreach (['id', 'start_url', 'scope'] as $k) if (isset($m[$k])) $m[$k] = $seite($m[$k]);
+    foreach ($m['icons'] ?? [] as $n => $i) $m['icons'][$n]['src'] = $t . '/' . $i['src'];
+    foreach ($m['shortcuts'] ?? [] as $n => $s) {
+      $m['shortcuts'][$n]['url'] = $seite($s['url']);
+      foreach ($s['icons'] ?? [] as $j => $i) $m['shortcuts'][$n]['icons'][$j]['src'] = $t . '/' . $i['src'];
+    }
+    $inhalte[$datei] = ['application/manifest+json; charset=utf-8', json_encode($m, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT)];
+  }
+  $dateien = [home_url('/'), home_url('/biotensegrales-training/'), home_url('/termin/'), home_url('/admin/'), home_url('/kunde/'), home_url('/impressum/'), home_url('/datenschutz/')];
+  foreach (['css/style.css', 'js/main.js', 'js/plz-daten.js', 'js/buchung-config.js', 'js/termin-engine.js', 'js/termin-api.js',
+    'js/termin.js', 'js/admin.js', 'js/kunden-api.js', 'js/kunde.js', 'js/admin-kunden.js', 'assets/img/logo.png', 'assets/img/icon-192.png', 'assets/img/apple-touch-icon-180.png', 'assets/fonts/lora-normal-500.woff2',
+    'assets/fonts/lora-italic-500.woff2', 'assets/fonts/sourcesans3-normal-400.woff2'] as $d) $dateien[] = $t . '/' . $d;
+  $js = (string) @file_get_contents(get_template_directory() . '/sw.js');
+  $js = preg_replace('#var DATEIEN = \[.*?\];#s', 'var DATEIEN = ' . wp_json_encode($dateien, JSON_UNESCAPED_SLASHES) . ';', $js);
+  $inhalte['sw.js'] = ['application/javascript; charset=utf-8', $js];
+  $inhalte['llms.txt'] = ['text/plain; charset=utf-8', str_replace('{{HOME}}', untrailingslashit(home_url()), (string) @file_get_contents(get_template_directory() . '/llms.txt'))];
+  return $inhalte;
+}
+
+// Nach jedem Theme-Update (neue Version oder geänderte Dateien) einmal neu schreiben.
+function animaequi_root_dateien(): void {
+  $quellen = [];
+  foreach (['manifest.webmanifest', 'admin.webmanifest', 'sw.js', 'llms.txt'] as $d) $quellen[] = @filemtime(get_template_directory() . '/' . $d);
+  $stand = md5(wp_get_theme()->get('Version') . '|' . home_url() . '|' . implode(',', $quellen));
+  if (get_option('animaequi_root_stand') === $stand) return;
+  $ok = true;
+  foreach (animaequi_root_inhalte() as $datei => [, $inhalt]) {
+    if (@file_put_contents(ABSPATH . $datei, $inhalt) === false) $ok = false;
+  }
+  if ($ok) update_option('animaequi_root_stand', $stand, true);
+}
+add_action('init', 'animaequi_root_dateien');
+
 function animaequi_ausliefern(): void {
   $pfad = animaequi_pfad();
 
@@ -179,50 +234,29 @@ function animaequi_ausliefern(): void {
 
   // App-Dateien im Hauptverzeichnis (damit die Installation als App die ganze Seite umfasst)
   // manifest.webmanifest: Website für Kundinnen und Kunden; admin.webmanifest: Kalender für Franziska als eigene App
-  if ($pfad === 'manifest.webmanifest' || $pfad === 'admin.webmanifest') {
-    $m = json_decode(file_get_contents(get_template_directory() . '/' . $pfad), true);
-    $t = get_template_directory_uri();
-    $seite = function (string $url): string {
-      $name = basename($url, '.html');
-      return animaequi_seite_url(($name === '' || $name === '.') ? 'index' : $name);
-    };
-    foreach (['id', 'start_url', 'scope'] as $k) if (isset($m[$k])) $m[$k] = $seite($m[$k]);
-    foreach ($m['icons'] as &$i) $i['src'] = $t . '/' . $i['src'];
-    unset($i);
-    foreach ($m['shortcuts'] ?? [] as $n => $s) {
-      $m['shortcuts'][$n]['url'] = $seite($s['url']);
-      foreach ($s['icons'] ?? [] as $j => $i) $m['shortcuts'][$n]['icons'][$j]['src'] = $t . '/' . $i['src'];
-    }
-    header('Content-Type: application/manifest+json; charset=utf-8');
-    echo json_encode($m, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT);
-    exit;
-  }
-  if ($pfad === 'sw.js') {
-    $t = get_template_directory_uri();
-    $dateien = [home_url('/'), home_url('/biotensegrales-training/'), home_url('/termin/'), home_url('/admin/'), home_url('/impressum/'), home_url('/datenschutz/')];
-    foreach (['css/style.css', 'js/main.js', 'js/plz-daten.js', 'js/buchung-config.js', 'js/termin-engine.js', 'js/termin-api.js',
-      'js/termin.js', 'js/admin.js', 'assets/img/logo.png', 'assets/img/icon-192.png', 'assets/img/apple-touch-icon-180.png', 'assets/fonts/lora-normal-500.woff2',
-      'assets/fonts/lora-italic-500.woff2', 'assets/fonts/sourcesans3-normal-400.woff2'] as $d) $dateien[] = $t . '/' . $d;
-    $js = file_get_contents(get_template_directory() . '/sw.js');
-    $js = preg_replace('#var DATEIEN = \[.*?\];#s', 'var DATEIEN = ' . wp_json_encode($dateien, JSON_UNESCAPED_SLASHES) . ';', $js);
-    header('Content-Type: application/javascript; charset=utf-8');
-    header('Service-Worker-Allowed: /');
-    echo $js;
+  // Normalerweise liegen sie als echte Dateien im Hauptverzeichnis (siehe animaequi_root_dateien), das hier ist der Ersatzweg.
+  if (in_array($pfad, ['manifest.webmanifest', 'admin.webmanifest', 'sw.js', 'llms.txt'], true) && isset(($root = animaequi_root_inhalte())[$pfad])) {
+    status_header(200);
+    header('Content-Type: ' . $root[$pfad][0]);
+    if ($pfad === 'sw.js') header('Service-Worker-Allowed: /');
+    echo $root[$pfad][1];
     exit;
   }
 
   // Suchmaschinen und KI-Assistenten: robots.txt, sitemap.xml, llms.txt
   if ($pfad === 'robots.txt') {
+    status_header(200);
     header('Content-Type: text/plain; charset=utf-8');
-    echo "User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /admin/\nDisallow: /wp-admin/\n\n";
+    echo "User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /admin/\nDisallow: /kunde/\nDisallow: /wp-admin/\n\n";
     // KI-Suchdienste ausdrücklich zulassen (GEO)
     foreach (['GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'ClaudeBot', 'Claude-SearchBot', 'Claude-User', 'PerplexityBot', 'Perplexity-User', 'Google-Extended', 'Applebot-Extended', 'bingbot'] as $bot) {
-      echo "User-agent: $bot\nAllow: /\nDisallow: /api/\nDisallow: /admin/\nDisallow: /wp-admin/\n\n";
+      echo "User-agent: $bot\nAllow: /\nDisallow: /api/\nDisallow: /admin/\nDisallow: /kunde/\nDisallow: /wp-admin/\n\n";
     }
     echo 'Sitemap: ' . home_url('/sitemap.xml') . "\n";
     exit;
   }
   if ($pfad === 'sitemap.xml') {
+    status_header(200);
     header('Content-Type: application/xml; charset=utf-8');
     echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n" . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
     foreach (['' => 'index.html', 'biotensegrales-training' => 'biotensegrales-training.html', 'termin' => 'termin.html'] as $seite => $datei) {
@@ -233,15 +267,10 @@ function animaequi_ausliefern(): void {
     echo '</urlset>' . "\n";
     exit;
   }
-  if ($pfad === 'llms.txt') {
-    header('Content-Type: text/plain; charset=utf-8');
-    echo str_replace('{{HOME}}', untrailingslashit(home_url()), file_get_contents(get_template_directory() . '/llms.txt'));
-    exit;
-  }
-
   // Seiten
   if (array_key_exists($pfad, ANIMAEQUI_SEITEN)) {
-    if (!in_array($pfad, ['impressum', 'datenschutz'], true) && !animaequi_vorschau_erlaubt()) animaequi_vorschau_sperre();
+    // Kundenbereich bleibt erreichbar, damit Einladungslinks auch während der Aufbau-Phase funktionieren
+    if (!in_array($pfad, ['impressum', 'datenschutz', 'kunde'], true) && !animaequi_vorschau_erlaubt()) animaequi_vorschau_sperre();
     if (animaequi_vorschau_aktiv()) nocache_headers();
     status_header(200);
     header('Content-Type: text/html; charset=utf-8');
