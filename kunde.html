@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kundenbereich – AnimaEqui</title>
+<meta name="description" content="Kundenbereich von AnimaEqui: Trainingspläne, Fütterungspläne und weitere Unterlagen für dein Pferd an einem Ort.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0d0b09">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="AnimaEqui">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="icon" type="image/png" href="assets/img/apple-touch-icon.png">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/img/apple-touch-icon-180.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="kunde">
+<a class="skip" href="#inhalt">Zum Inhalt springen</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="index.html">AnimaEqui</a>
+    <div class="admin-head">
+      <span class="admin-label">Kundenbereich</span>
+      <button type="button" class="btn" id="logout" hidden>Abmelden</button>
+    </div>
+  </div>
+</header>
+
+<main id="inhalt" class="admin-main">
+  <!-- Anmelden -->
+  <section id="login-view" class="wrap login-box" aria-labelledby="login-title" hidden>
+    <h1 id="login-title">Kundenbereich</h1>
+    <p>Hier findest du Trainingspläne, Fütterungspläne und andere Unterlagen, die ich für dich und dein Pferd bereitstelle.</p>
+    <form id="login-form" novalidate>
+      <div class="field"><label for="email">E-Mail-Adresse</label><input id="email" type="email" autocomplete="username" required></div>
+      <div class="field"><label for="pw">Passwort</label><input id="pw" type="password" autocomplete="current-password" required></div>
+      <p id="login-error" class="error" role="alert" hidden></p>
+      <button type="submit" class="btn btn-dark">Anmelden</button>
+    </form>
+    <p class="kunde-links"><button type="button" class="link-btn" id="vergessen-start">Passwort vergessen?</button></p>
+    <p class="hint">Noch keinen Zugang? Wähle bei der <a href="termin.html">Terminbuchung</a> „Über meinen Kundenzugang“. Nach der Terminbestätigung bekommst du eine Einladung per E-Mail.</p>
+  </section>
+
+  <!-- Passwort vergessen -->
+  <section id="vergessen-view" class="wrap login-box" aria-labelledby="vergessen-title" hidden>
+    <h1 id="vergessen-title">Passwort vergessen</h1>
+    <p>Gib deine E-Mail-Adresse ein. Ist sie bei mir hinterlegt, bekommst du einen Link, mit dem du ein neues Passwort festlegst.</p>
+    <form id="vergessen-form" novalidate>
+      <div class="field"><label for="v-email">E-Mail-Adresse</label><input id="v-email" type="email" autocomplete="email" required></div>
+      <button type="submit" class="btn btn-dark">Link anfordern</button>
+      <p id="vergessen-note" class="hint" role="status"></p>
+    </form>
+    <p class="kunde-links"><button type="button" class="link-btn" id="vergessen-zurueck">Zurück zur Anmeldung</button></p>
+  </section>
+
+  <!-- Passwort festlegen (Einladung oder neues Passwort) -->
+  <section id="passwort-view" class="wrap login-box" aria-labelledby="passwort-title" hidden>
+    <h1 id="passwort-title">Passwort festlegen</h1>
+    <p id="passwort-info"></p>
+    <form id="passwort-form" novalidate>
+      <input type="email" id="p-email" autocomplete="username" hidden>
+      <div class="field"><label for="p-pw">Neues Passwort</label><input id="p-pw" type="password" autocomplete="new-password" required aria-describedby="p-hinweis"><p class="hint" id="p-hinweis">Mindestens 10 Zeichen.</p></div>
+      <div class="field"><label for="p-pw2">Passwort wiederholen</label><input id="p-pw2" type="password" autocomplete="new-password" required></div>
+      <p id="passwort-error" class="error" role="alert" hidden></p>
+      <button type="submit" class="btn btn-dark">Passwort speichern und anmelden</button>
+    </form>
+  </section>
+
+  <!-- Unterlagen -->
+  <div id="bereich-view" class="wrap admin-wrap" hidden>
+    <section class="panel" aria-labelledby="bereich-title">
+      <h1 id="bereich-title" class="kunde-gruss">Hallo</h1>
+      <p class="hint">Hier liegen deine Unterlagen. Über neue Unterlagen informiere ich dich per E-Mail.</p>
+    </section>
+    <section class="panel" aria-labelledby="dateien-title">
+      <h2 id="dateien-title">Deine Unterlagen</h2>
+      <ul class="datei-liste" id="dateien"></ul>
+    </section>
+    <p class="app-install-slot" data-app-install hidden></p>
+  </div>
+</main>
+
+<footer class="site-footer">
+  AnimaEqui · Franziska Koch<br>
+  <a href="impressum.html">Impressum</a> · <a href="datenschutz.html">Datenschutz</a> · <a href="termin.html">Termin buchen</a>
+</footer>
+<script src="js/main.js"></script>
+<script src="js/buchung-config.js"></script>
+<script src="js/kunden-api.js"></script>
+<script src="js/kunde.js"></script>
+</body>
+</html>

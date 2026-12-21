@@ -95,6 +95,7 @@
         if (e.zahlung && e.zahlung.name) li.appendChild(el('p', 'req-info', 'Zahlungsart: ' + e.zahlung.name + ' · Gesamt ' + e.zahlung.betrag.toFixed(2).replace('.', ',') + ' €'));
         var info = [e.kunde && e.kunde.adresse ? e.kunde.adresse : 'PLZ ' + e.plz, e.kunde && e.kunde.telefon, e.kunde && e.kunde.email].filter(Boolean).join(' · ');
         li.appendChild(el('p', 'req-info', info));
+        if (e.kunde && e.kunde.unterlagen) li.appendChild(el('p', 'req-info', 'Unterlagen: ' + (e.kunde.unterlagen === 'zugang' ? 'über Kundenzugang (Einladung geht mit der Bestätigung raus)' : 'per E-Mail')));
         if (e.nachricht) li.appendChild(el('p', 'req-msg', '„' + e.nachricht + '“'));
         var akt = el('div', 'req-actions');
         if (e.typ === 'sonderanfrage') {
