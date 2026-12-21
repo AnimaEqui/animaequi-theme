@@ -321,3 +321,33 @@ fieldset.adresse legend{font-weight:600;margin-bottom:8px;padding:0}
 .app-install-slot{margin:16px 0 0;text-align:center}
 .app-install-slot .app-tipp{display:block;margin-bottom:8px;font-size:16px}
 .app-hinweis{z-index:95}
+
+/* ---------- Kundenbereich und Unterlagen ---------- */
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);border:0}
+.kunde-gruss{font-size:32px;margin-bottom:8px}
+.kunde-links{margin:0}
+.datei-liste,.kunden-liste{list-style:none;margin:16px 0 0;padding:0;display:flex;flex-direction:column;gap:12px}
+.datei{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 18px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.datei-info{display:flex;flex-direction:column;min-width:0}
+.datei-titel{font-weight:600;word-break:break-word}
+.datei-meta{font-size:14px;color:var(--brown)}
+.datei-aktionen{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.kunden-suche{margin:0;min-width:220px}
+.kunde-neu{margin-top:16px}
+.kunde-neu summary{cursor:pointer;font-weight:600;color:var(--brown);min-height:44px;display:flex;align-items:center}
+.kunde-zeile{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+.kunde-kopf{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
+.kunde-kopf p{margin:0}
+.kunde-name{font-weight:600}
+.badge{font-size:13px;font-weight:600;border-radius:999px;padding:2px 10px;background:var(--sand-dark);color:var(--brown);white-space:nowrap}
+.badge-ok{background:#dfe9dc;color:#2f5230}
+.badge-wait{background:#f3e3c8;color:#7a4c10}
+.kunde-detail{border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:14px}
+.kunde-detail .datei{background:var(--cream)}
+.upload-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;align-items:end}
+.upload-form .hint{grid-column:1/-1}
+.upload-form input[type=file]{font:inherit;font-size:15px;padding:10px;border:1px dashed var(--border);border-radius:8px;background:#fff;width:100%}
+.link-feld{display:flex;gap:8px;flex-wrap:wrap}
+.link-feld input{flex:1 1 240px;font:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:#fff}
+.btn-warn{border-color:#8a2f14;color:#8a2f14}
+.upload-form .btn{white-space:nowrap}

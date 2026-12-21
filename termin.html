@@ -107,6 +107,14 @@
           <legend>Zahlungsart (Pflichtangabe)</legend>
           <div id="zahlung-box" class="zahlung-box"></div>
         </fieldset>
+        <fieldset class="zahlung unterlagen">
+          <legend>Wie möchtest du Unterlagen bekommen? <span class="legend-hint">Zum Beispiel Trainings- oder Fütterungspläne</span></legend>
+          <div class="zahlung-box">
+            <label class="check"><input type="radio" name="unterlagen" value="zugang" checked> Über meinen Kundenzugang</label>
+            <label class="check"><input type="radio" name="unterlagen" value="email"> Per E-Mail als Anhang</label>
+          </div>
+          <p class="hint">Mit Kundenzugang findest du alle Unterlagen gesammelt unter „Kundenbereich“. Nach der Terminbestätigung bekommst du einen Link, um dein Passwort festzulegen. Über neue Unterlagen informiere ich dich per E-Mail.</p>
+        </fieldset>
         <p class="hint">Deine Anfrage ist erst nach meiner Bestätigung ein fester Termin.</p>
         <button type="submit" class="btn btn-dark" id="request-submit">Termin anfragen</button>
         <p id="request-note" class="hint" role="status"></p>
@@ -146,7 +154,7 @@
 
 <footer class="site-footer">
   AnimaEqui · Franziska Koch<br>
-  <a href="impressum.html">Impressum</a> · <a href="datenschutz.html">Datenschutz</a> · <a href="admin.html">Admin</a>
+  <a href="impressum.html">Impressum</a> · <a href="datenschutz.html">Datenschutz</a> · <a href="kunde.html">Kundenbereich</a> · <a href="admin.html">Admin</a>
 </footer>
 
 <script src="js/main.js"></script>
