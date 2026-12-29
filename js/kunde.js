@@ -112,7 +112,7 @@
     var ul = $('dateien'); ul.innerHTML = ''; ul.appendChild(el('li', 'hint', 'Unterlagen werden geladen …'));
     API.dateien().then(function (r) {
       ul.innerHTML = '';
-      if (!r.ok) { if (r.httpStatus === 401) { zeige('login-view'); return; } ul.appendChild(el('li', 'hint', fehlerText(r.fehler))); return; }
+      if (!r.ok) { if (r.fehler === 'nicht_angemeldet') { zeige('login-view'); return; } ul.appendChild(el('li', 'hint', fehlerText(r.fehler))); return; }
       if (!r.dateien.length) { ul.appendChild(el('li', 'hint', 'Noch keine Unterlagen. Sobald ich etwas für dich bereitstelle, bekommst du Bescheid.')); return; }
       r.dateien.forEach(function (d) {
         var li = el('li', 'datei');

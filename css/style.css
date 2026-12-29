@@ -256,7 +256,10 @@ fieldset.adresse legend{font-weight:600;margin-bottom:8px;padding:0}
 .block-form .hint{grid-column:1/-1}
 .check{display:flex;align-items:center;gap:8px;min-height:50px}
 .check input{width:20px;height:20px}
-.field input[type=date],.field input[type=time]{min-height:50px}
+/* Safari auf iPhone und iPad gibt Datums- und Zeitfeldern sonst eine eigene Mindestbreite, sie ragen dann ins nächste Feld */
+.field{min-width:0}
+.field input[type=date],.field input[type=time]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;min-height:50px;text-align:left}
+.field input::-webkit-date-and-time-value{text-align:left;margin:0;min-height:1.5em}
 @media (max-width:1000px){.week{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}.day{min-height:0}}
 @media (max-width:600px){.panel{padding:20px}.admin-label{display:none}}
 .block-form .btn{white-space:nowrap}

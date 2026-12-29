@@ -48,7 +48,7 @@
 
   function oeffnen(id) {
     API.bericht(id).then(function (r) {
-      if (!r.ok) { if (r.httpStatus === 401) window.KundenBereich.zeige('login-view'); return; }
+      if (!r.ok) { if (r.fehler === 'nicht_angemeldet') window.KundenBereich.zeige('login-view'); return; }
       zeigen(r.bericht);
     });
   }
@@ -74,7 +74,7 @@
           senden.disabled = false;
           if (r.ok) { merken(b.id, null); zeigen(r.bericht, 'Danke, deine Antwort ist angekommen. Sie steht jetzt auch in der PDF. Du kannst sie jederzeit ergänzen.'); return; }
           note.textContent = r.fehler === 'leer' ? 'Bitte trag zuerst etwas ein.' : r.fehler === 'netz' ? 'Keine Verbindung. Deine Antwort bleibt auf diesem Gerät gespeichert, bitte sende sie später noch einmal.'
-            : r.httpStatus === 401 ? 'Du bist nicht mehr angemeldet. Bitte lade die Seite neu und melde dich an, deine Antwort bleibt auf diesem Gerät gespeichert.' : 'Das Senden hat nicht geklappt. Bitte versuch es noch einmal.';
+            : r.fehler === 'nicht_angemeldet' ? 'Du bist nicht mehr angemeldet. Bitte lade die Seite neu und melde dich an, deine Antwort bleibt auf diesem Gerät gespeichert.' : 'Das Senden hat nicht geklappt. Bitte versuch es noch einmal.';
         });
       });
       note.textContent = meldung || (entwurf ? 'Du hast hier schon etwas eingetragen, das noch nicht gesendet ist.' : b.antwortAm ? 'Zuletzt gesendet am ' + F.datum(b.antwortAm) + '.' : '');

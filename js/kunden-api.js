@@ -23,6 +23,7 @@
 //    POST   /api/kunde/push                  { endpunkt, p256dh, auth }
 //    POST   /api/kunde/push/status           { endpunkt } → { an }
 //    POST   /api/kunde/push/abmelden         { endpunkt }
+//    POST   /api/kunde/push/test             { endpunkt } → { ok, grund } Testnachricht an dieses Gerät
 //  Admin (mit Login)
 //    GET    /api/admin/formulare             Vorlagen aus dem Baukasten
 //    POST   /api/admin/formulare             { titel, beschreibung, aufbau }
@@ -93,6 +94,7 @@
     pushSchluessel: function (wer) { return rufe('GET', wer + '/push'); },
     pushAnmelden: function (wer, abo) { return rufe('POST', wer + '/push', abo); },
     pushStatus: function (wer, endpunkt) { return rufe('POST', wer + '/push/status', { endpunkt: endpunkt }); },
+    pushTest: function (wer, endpunkt) { return rufe('POST', wer + '/push/test', { endpunkt: endpunkt }); },
     pushAbmelden: function (wer, endpunkt) { return rufe('POST', wer + '/push/abmelden', { endpunkt: endpunkt }); },
 
     // Admin: Formulare, Berichte, Fotos

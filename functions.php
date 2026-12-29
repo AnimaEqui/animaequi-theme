@@ -66,6 +66,7 @@ function animaequi_html(string $datei): string {
   $html = preg_replace('#(href|src)="((?:css|js)/[^"?]+\.(?:css|js))"#', '$1="$2?ver=' . $v . '"', $html);
   $html = preg_replace('#(href|src)="(css|js|assets)/#', '$1="' . $t . '/$2/', $html);
   $html = str_replace('href="manifest.webmanifest"', 'href="' . esc_url(home_url('/manifest.webmanifest')) . '"', $html);
+  $html = str_replace('href="kunde.webmanifest"', 'href="' . esc_url(home_url('/kunde.webmanifest')) . '"', $html);
   $html = str_replace('href="admin.webmanifest"', 'href="' . esc_url(home_url('/admin.webmanifest')) . '"', $html);
   $html = preg_replace_callback('#href="(index|termin|biotensegrales-training|admin|kunde|impressum|datenschutz)\.html([?\#][^"]*)?"#', function ($m) {
     $url = animaequi_seite_url($m[1]);
@@ -192,7 +193,7 @@ add_action('admin_post_animaequi_zugang', function () {
 });
 
 // ---------------------------------------------------------------------------
-// Dateien im Hauptverzeichnis: sw.js, manifest.webmanifest, admin.webmanifest, llms.txt
+// Dateien im Hauptverzeichnis: sw.js, manifest.webmanifest, kunde.webmanifest, admin.webmanifest, llms.txt
 // Der Server bei Strato beantwortet Adressen mit Dateiendung, die es nicht als
 // Datei gibt, immer mit Status 404, auch wenn WordPress den Inhalt liefert.
 // Browser registrieren dann keinen Service Worker (keine App-Installation) und
@@ -208,7 +209,7 @@ function animaequi_root_inhalte(): array {
     $name = basename($url, '.html');
     return animaequi_seite_url(($name === '' || $name === '.') ? 'index' : $name);
   };
-  foreach (['manifest.webmanifest', 'admin.webmanifest'] as $datei) {
+  foreach (['manifest.webmanifest', 'kunde.webmanifest', 'admin.webmanifest'] as $datei) {
     $m = json_decode((string) @file_get_contents(get_template_directory() . '/' . $datei), true);
     if (!is_array($m)) continue;
     foreach (['id', 'start_url', 'scope'] as $k) if (isset($m[$k])) $m[$k] = $seite($m[$k]);
@@ -233,7 +234,7 @@ function animaequi_root_inhalte(): array {
 // Nach jedem Theme-Update (neue Version oder geänderte Dateien) einmal neu schreiben.
 function animaequi_root_dateien(): void {
   $quellen = [];
-  foreach (['manifest.webmanifest', 'admin.webmanifest', 'sw.js', 'llms.txt'] as $d) $quellen[] = @filemtime(get_template_directory() . '/' . $d);
+  foreach (['manifest.webmanifest', 'kunde.webmanifest', 'admin.webmanifest', 'sw.js', 'llms.txt'] as $d) $quellen[] = @filemtime(get_template_directory() . '/' . $d);
   $stand = md5(wp_get_theme()->get('Version') . '|' . home_url() . '|' . implode(',', $quellen));
   if (get_option('animaequi_root_stand') === $stand) return;
   $ok = true;
@@ -259,9 +260,9 @@ function animaequi_ausliefern(): void {
   }
 
   // App-Dateien im Hauptverzeichnis (damit die Installation als App die ganze Seite umfasst)
-  // manifest.webmanifest: Website für Kundinnen und Kunden; admin.webmanifest: Kalender für Franziska als eigene App
+  // manifest.webmanifest: Website für Kundinnen und Kunden; kunde.webmanifest: startet direkt im persönlichen Zugang; admin.webmanifest: Kalender für Franziska als eigene App
   // Normalerweise liegen sie als echte Dateien im Hauptverzeichnis (siehe animaequi_root_dateien), das hier ist der Ersatzweg.
-  if (in_array($pfad, ['manifest.webmanifest', 'admin.webmanifest', 'sw.js', 'llms.txt'], true) && isset(($root = animaequi_root_inhalte())[$pfad])) {
+  if (in_array($pfad, ['manifest.webmanifest', 'kunde.webmanifest', 'admin.webmanifest', 'sw.js', 'llms.txt'], true) && isset(($root = animaequi_root_inhalte())[$pfad])) {
     status_header(200);
     header('Content-Type: ' . $root[$pfad][0]);
     if ($pfad === 'sw.js') header('Service-Worker-Allowed: /');

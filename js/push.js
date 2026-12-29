@@ -14,7 +14,7 @@
     return Notification.requestPermission().then(function (e) {
       if (e !== 'granted') return { ok: false, fehler: 'abgelehnt' };
       return API.pushSchluessel(wer).then(function (r) {
-        if (!r.schluessel) return { ok: false, fehler: 'server' };
+        if (!r.schluessel) return { ok: false, fehler: r.fehler || 'schluessel' };
         var k = bytes(r.schluessel);
         return navigator.serviceWorker.ready.then(function (reg) {
           return reg.pushManager.getSubscription().then(function (alt) {
@@ -24,7 +24,7 @@
           }).then(function (alt) { return alt || reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: k }); });
         }).then(function (s) { return melden(wer, s); });
       });
-    }).catch(function () { return { ok: false, fehler: 'geraet' }; });
+    }).catch(function (e) { return { ok: false, fehler: 'geraet ' + ((e && (e.name + ' ' + e.message)) || '') }; });
   }
   // Beim Abmelden: dieses Gerät bekommt keine Nachrichten mehr
   function vergessen(wer) {
@@ -51,15 +51,25 @@
       var b = F.btn('Benachrichtigungen einschalten', 'btn-dark', function () {
         b.disabled = true;
         einschalten(wer).then(function (r) {
-          if (r.ok) an(); else if (Notification.permission === 'denied') gesperrt();
-          else { b.disabled = false; text.textContent = 'Das Einschalten hat nicht geklappt. Bitte versuch es noch einmal. Bis dahin bekommst du E-Mails.'; }
+          if (r.ok) { an(); testen(); } else if (Notification.permission === 'denied') gesperrt();
+          else { b.disabled = false; text.textContent = 'Das Einschalten hat nicht geklappt. Bitte versuch es noch einmal. Bis dahin bekommst du E-Mails. (Grund: ' + String(r.fehler).slice(0, 120) + ')'; }
         });
       });
       akt.appendChild(b);
     }
     function an() {
       text.textContent = 'Benachrichtigungen sind auf diesem Gerät eingeschaltet.'; akt.innerHTML = '';
+      akt.appendChild(F.btn('Testnachricht senden', 'btn-outline-dark', testen));
       akt.appendChild(F.btn('Ausschalten', 'btn-link', function () { abo().then(function (s) { return s && API.pushAbmelden(wer, s.endpoint); }).then(aus); }));
+    }
+    // Schickt eine echte Nachricht an dieses Gerät, damit man sofort sieht, ob es klappt
+    function testen() {
+      text.textContent = 'Testnachricht wird gesendet …';
+      abo().then(function (s) { return s ? API.pushTest(wer, s.endpoint) : { ok: false, grund: 'kein Abo' }; }).then(function (r) {
+        text.textContent = r.ok ? 'Die Testnachricht ist unterwegs und erscheint gleich auf diesem Gerät. Siehst du nichts, prüfe in den Einstellungen deines Geräts, ob AnimaEqui Mitteilungen zeigen darf und kein Fokus aktiv ist.'
+          : r.fehler === 'zu_viele' ? 'Zu viele Tests. Bitte warte 10 Minuten.'
+          : 'Die Testnachricht ging nicht raus. Du bekommst weiter E-Mails. (Grund: ' + (r.grund || r.fehler) + ')';
+      });
     }
     function gesperrt() { text.textContent = 'Benachrichtigungen sind für animaequi.de auf diesem Gerät gesperrt. Du kannst sie in den Einstellungen des Browsers oder der App wieder erlauben. Bis dahin bekommst du E-Mails.'; akt.innerHTML = ''; }
     if (Notification.permission === 'denied') { gesperrt(); return; }
