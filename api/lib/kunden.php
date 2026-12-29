@@ -8,6 +8,9 @@
 //    Bestätigt Franziska den Termin, bekommt ein Kunde mit "zugang" seinen
 //    Einladungslink (14 Tage gültig) und wählt damit sein eigenes Passwort.
 //  - Franziska kann Kunden auch selbst im Admin anlegen.
+//  - Kunden können sich selbst registrieren. Bis sie den Link aus der E-Mail geöffnet und
+//    ein Passwort festgelegt haben, bleibt der Eintrag "unbestaetigt": im Admin nicht sichtbar
+//    und nach Ablauf des Links gelöscht.
 //  - Anmeldung mit E-Mail und Passwort. Die Sitzung ist ein zufälliger Schlüssel,
 //    der nur als Hash in der Datenbank steht. Website: httpOnly-Cookie,
 //    App: derselbe Schlüssel als "Authorization: Bearer …".
@@ -69,6 +72,7 @@ function kunden_tabellen(PDO $pdo): void {
     erstellt VARCHAR(25) NOT NULL,
     geoeffnet VARCHAR(25) NULL
   )");
+  try { $pdo->exec("ALTER TABLE kunden ADD COLUMN unbestaetigt INTEGER NOT NULL DEFAULT 0"); } catch (Throwable $e) {}
   try { $pdo->exec("CREATE UNIQUE INDEX idx_kunden_email ON kunden (email)"); } catch (Throwable $e) {}
   try { $pdo->exec("CREATE INDEX idx_dateien_kunde ON dateien (kunde_id)"); } catch (Throwable $e) {}
 }
@@ -108,7 +112,7 @@ function kunde_per_email(string $email): ?array {
 }
 
 function kunden_liste(): array {
-  $sql = 'SELECT k.*, (SELECT COUNT(*) FROM dateien d WHERE d.kunde_id = k.id) AS dateien FROM kunden k ORDER BY k.name';
+  $sql = 'SELECT k.*, (SELECT COUNT(*) FROM dateien d WHERE d.kunde_id = k.id) AS dateien FROM kunden k WHERE k.unbestaetigt = 0 ORDER BY k.name';
   return array_map(fn($k) => kunde_ausgabe($k, true), kunden_db()->query($sql)->fetchAll());
 }
 
@@ -119,6 +123,7 @@ function kunde_eingabe(array $d, ?string $id = null): array {
     'zustellung' => in_array($d['zustellung'] ?? '', ZUSTELLUNGEN, true) ? $d['zustellung'] : 'zugang'];
   if ($f['name'] === '' || !filter_var($f['email'], FILTER_VALIDATE_EMAIL)) return ['fehler' => 'eingabe'];
   $vorhanden = kunde_per_email($f['email']);
+  if ($vorhanden && $vorhanden['unbestaetigt']) { kunde_loeschen($vorhanden['id']); $vorhanden = null; }
   if ($vorhanden && $vorhanden['id'] !== $id) return ['fehler' => 'email_vergeben'];
   return $f;
 }
@@ -136,7 +141,8 @@ function kunde_aus_buchung(array $kunde, string $zustellung): string {
   $zustellung = in_array($zustellung, ZUSTELLUNGEN, true) ? $zustellung : 'email';
   $k = kunde_per_email($kunde['email']);
   if ($k) {
-    kunden_db()->prepare('UPDATE kunden SET zustellung = ?, pferd = CASE WHEN pferd IS NULL OR pferd = \'\' THEN ? ELSE pferd END WHERE id = ?')
+    if ($k['unbestaetigt']) kunden_db()->prepare('UPDATE kunden SET name = ? WHERE id = ?')->execute([$kunde['name'], $k['id']]);
+    kunden_db()->prepare('UPDATE kunden SET zustellung = ?, unbestaetigt = 0, pferd = CASE WHEN pferd IS NULL OR pferd = \'\' THEN ? ELSE pferd END WHERE id = ?')
       ->execute([$zustellung, $kunde['pferd'] ?? '', $k['id']]);
     return $k['id'];
   }
@@ -197,6 +203,35 @@ function einladung_senden(array $k): string {
     . "Danach meldest du dich unter " . rtrim(konfig()['website_url'], '/') . "/kunde/ mit deiner E-Mail-Adresse an.\n\n"
     . "Viele Grüße\nFranziska Koch, AnimaEqui\n");
   return $link;
+}
+
+// Kunde registriert sich selbst. Die Antwort verrät nie, ob die E-Mail schon bekannt ist:
+// neu = Bestätigungslink, vorhanden ohne Passwort = Einladung, vorhanden mit Passwort = Link für ein neues Passwort.
+// Gibt einen Fehlercode zurück oder null.
+function kunde_registrieren(array $d): ?string {
+  $name = text(skalar($d['name'] ?? ''), 60); $pferd = text(skalar($d['pferd'] ?? ''), 60);
+  $email = email_normal(text(skalar($d['email'] ?? ''), 150));
+  // Der Name steht in der E-Mail: keine Links oder Adressen zulassen
+  $link = '#[/@<>]|www\.|https?:|\.[a-z]{2,}\b#iu';
+  if (mb_strlen($name) < 2 || preg_match($link, $name) || !filter_var($email, FILTER_VALIDATE_EMAIL)) return 'eingabe';
+  if (ereignis_zaehlen('kunde_registrieren', 3600) >= 5) return 'zu_viele';
+  ereignis_merken('kunde_registrieren');
+  foreach (kunden_db()->query('SELECT id FROM kunden WHERE unbestaetigt = 1 AND token_bis < ' . time())->fetchAll(PDO::FETCH_COLUMN) as $id) kunde_loeschen($id);
+  $k = kunde_per_email($email);
+  // Höchstens alle 10 Minuten eine E-Mail an dieselbe Adresse
+  $dauer = ($k['token_art'] ?? '') === 'einladung' ? KUNDE_EINLADUNG_TAGE * 86400 : KUNDE_RESET_MINUTEN * 60;
+  if ($k && (int)$k['token_bis'] - $dauer > time() - 600) return null;
+  if ($k && !empty($k['passwort_hash'])) { passwort_link_senden($k); return null; }
+  if ($k && !$k['unbestaetigt']) { einladung_senden($k); return null; }
+  if (!$k) {
+    $k = kunde_anlegen(['name' => $name, 'email' => $email, 'pferd' => $pferd, 'notiz' => '', 'zustellung' => 'zugang']);
+    kunden_db()->prepare('UPDATE kunden SET unbestaetigt = 1 WHERE id = ?')->execute([$k['id']]);
+  }
+  mail_senden($k['email'], 'Bitte bestätige deinen Zugang bei AnimaEqui',
+    "Hallo {$k['name']},\n\nschön, dass du dir einen persönlichen Zugang bei AnimaEqui anlegst. Über diesen Link bestätigst du deine E-Mail-Adresse und legst dein Passwort fest (gültig " . KUNDE_EINLADUNG_TAGE . " Tage):\n"
+    . kunde_link('einladung', kunde_token($k['id'], 'einladung')) . "\n\n"
+    . "Wenn du dich nicht registriert hast, ignoriere diese E-Mail einfach. Deine Angaben werden dann automatisch gelöscht.\n\nViele Grüße\nFranziska Koch, AnimaEqui\n");
+  return null;
 }
 
 function passwort_link_senden(array $k): void {
@@ -280,9 +315,10 @@ function kunde_passwort_setzen(string $token, string $passwort): array {
   if (!$k) { ereignis_merken('kunde_token'); return ['ok' => false, 'fehler' => 'link_ungueltig']; }
   if (mb_strlen($passwort) < KUNDE_MIN_PASSWORT) return ['ok' => false, 'fehler' => 'passwort_kurz'];
   $pdo = kunden_db();
-  $pdo->prepare('UPDATE kunden SET passwort_hash = ?, token_hash = NULL, token_art = NULL, token_bis = NULL WHERE id = ?')
+  $pdo->prepare('UPDATE kunden SET passwort_hash = ?, unbestaetigt = 0, token_hash = NULL, token_art = NULL, token_bis = NULL WHERE id = ?')
     ->execute([password_hash($passwort, PASSWORD_DEFAULT), $k['id']]);
   $pdo->prepare('DELETE FROM kunden_sitzungen WHERE kunde_id = ?')->execute([$k['id']]);
+  if ($k['unbestaetigt']) admin_benachrichtigen('Neuer Kundenzugang', $k['name'] . ' hat sich selbst einen Zugang angelegt.', '/admin/');
   return ['ok' => true, 'schluessel' => kunde_sitzung_anlegen($k['id']), 'kunde' => kunde_ausgabe($k)];
 }
 

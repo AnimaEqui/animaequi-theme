@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kundenbereich – AnimaEqui</title>
+<title>Persönlicher Zugang – AnimaEqui</title>
 <meta name="description" content="Kundenbereich von AnimaEqui: Berichte, To-do-Listen, Trainingspläne, Fotos und weitere Unterlagen für dein Pferd an einem Ort.">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
@@ -22,7 +22,7 @@
   <div class="wrap">
     <a class="brand" href="index.html">AnimaEqui</a>
     <div class="admin-head">
-      <span class="admin-label">Kundenbereich</span>
+      <span class="admin-label">Persönlicher Zugang</span>
       <button type="button" class="btn" id="logout" hidden>Abmelden</button>
     </div>
   </div>
@@ -31,7 +31,7 @@
 <main id="inhalt" class="admin-main">
   <!-- Anmelden -->
   <section id="login-view" class="wrap login-box" aria-labelledby="login-title" hidden>
-    <h1 id="login-title">Kundenbereich</h1>
+    <h1 id="login-title">Persönlicher Zugang</h1>
     <p>Hier findest du Berichte, To-do-Listen, Trainingspläne, Fotos und andere Unterlagen, die ich für dich und dein Pferd bereitstelle.</p>
     <form id="login-form" novalidate>
       <div class="field"><label for="email">E-Mail-Adresse</label><input id="email" type="email" autocomplete="username" required></div>
@@ -40,7 +40,25 @@
       <button type="submit" class="btn btn-dark">Anmelden</button>
     </form>
     <p class="kunde-links"><button type="button" class="link-btn" id="vergessen-start">Passwort vergessen?</button></p>
-    <p class="hint">Noch keinen Zugang? Wähle bei der <a href="termin.html">Terminbuchung</a> „Über meinen Kundenzugang“. Nach der Terminbestätigung bekommst du eine Einladung per E-Mail.</p>
+    <div class="zugang-neu">
+      <h2>Noch keinen Zugang?</h2>
+      <button type="button" class="btn btn-outline-dark" id="neu-start">Zugang anlegen</button>
+    </div>
+  </section>
+
+  <!-- Selbst registrieren -->
+  <section id="neu-view" class="wrap login-box" aria-labelledby="neu-title" hidden>
+    <h1 id="neu-title">Zugang anlegen</h1>
+    <p>Du bekommst eine E-Mail mit einem Link. Darüber bestätigst du deine Adresse und legst dein Passwort fest.</p>
+    <form id="neu-form" novalidate>
+      <div class="field"><label for="n-name">Vor- und Nachname</label><input id="n-name" type="text" autocomplete="name" maxlength="60" required></div>
+      <div class="field"><label for="n-email">E-Mail-Adresse</label><input id="n-email" type="email" autocomplete="email" required></div>
+      <div class="field"><label for="n-pferd">Name deines Pferdes (freiwillig)</label><input id="n-pferd" type="text" maxlength="60"></div>
+      <p class="hint">Hast du schon einen Termin gebucht? Dann nimm dieselbe E-Mail-Adresse. Wie ich mit deinen Daten umgehe, steht in der <a href="datenschutz.html">Datenschutzerklärung</a>.</p>
+      <button type="submit" class="btn btn-dark" id="neu-senden">Link anfordern</button>
+      <p id="neu-note" class="hint" role="status"></p>
+    </form>
+    <p class="kunde-links"><button type="button" class="link-btn" id="neu-zurueck">Zurück zur Anmeldung</button></p>
   </section>
 
   <!-- Passwort vergessen -->

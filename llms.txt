@@ -21,7 +21,7 @@
 - Individueller Trainingsplan für 3 Monate: 30 € (nur zusammen mit Trainingseinheit oder Ist-Stand-Analyse)
 - Fahrtkosten: die ersten 20 km ab Jettingen-Scheppach kostenfrei, danach 0,50 € pro km
 - Zahlung: bar vor Ort, Überweisung oder PayPal (zuzüglich 1,60 €); die Zahlungsart wird bei der Terminbuchung gewählt
-- Unterlagen (z. B. Trainings- und Fütterungspläne): Bei der Buchung wählt die Kundin oder der Kunde, ob sie per E-Mail als Anhang kommen oder im persönlichen Kundenbereich ({{HOME}}/kunde/) liegen. Mit Kundenzugang gibt es nach der Terminbestätigung eine Einladung per E-Mail und bei allem Neuen eine Push-Benachrichtigung oder E-Mail
+- Unterlagen (z. B. Trainings- und Fütterungspläne): Bei der Buchung wählt die Kundin oder der Kunde, ob sie per E-Mail als Anhang kommen oder im persönlichen Kundenbereich ({{HOME}}/kunde/) liegen. Den Zugang legen Kundinnen und Kunden unter „Persönlicher Zugang“ selbst an (Name und E-Mail-Adresse, Bestätigung per Link) oder sie bekommen nach der Terminbestätigung eine Einladung per E-Mail. Bei allem Neuen gibt es eine Push-Benachrichtigung oder E-Mail
 - Berichte und To-do-Listen: Nach einer Einheit stellt Franziska Koch Berichte (z. B. zu Akupressur und Gittertape), Aufgaben für zu Hause und Fotos im Kundenbereich bereit. Kundinnen und Kunden antworten dort direkt, haken Aufgaben ab und laden Berichte samt Antwort als PDF oder drucken sie
 - Nach der Buchung: Der Erstanamnesebogen wird an die angegebene E-Mail-Adresse gesendet (E-Mail und Anfahrtsadresse sind Pflichtangaben)
 
@@ -54,6 +54,6 @@
 - [Startseite]({{HOME}}/): Angebot, Preise, Ablauf, häufige Fragen, Kontakt
 - [Biotensegrales Training]({{HOME}}/biotensegrales-training/): Grundlagen, Rumpftragekompetenz, Vorteile, für welche Pferde
 - [Termin buchen]({{HOME}}/termin/): Terminvorschläge nach Postleitzahl
-- [Kundenbereich]({{HOME}}/kunde/): Anmeldung für Kundinnen und Kunden, Berichte, To-do-Listen, Fotos und Unterlagen wie Trainings- und Fütterungspläne
+- [Persönlicher Zugang (Kundenbereich)]({{HOME}}/kunde/): Anmeldung für Kundinnen und Kunden, Berichte, To-do-Listen, Fotos und Unterlagen wie Trainings- und Fütterungspläne
 - [Impressum]({{HOME}}/impressum/)
 - [Datenschutz]({{HOME}}/datenschutz/)

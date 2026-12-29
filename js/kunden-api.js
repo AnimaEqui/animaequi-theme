@@ -8,6 +8,7 @@
 //    GET    /api/kunde/link?token=…          Einladungs- oder Passwort-Link prüfen
 //    POST   /api/kunde/passwort              { token, passwort } → meldet an
 //    POST   /api/kunde/passwort-vergessen    { email }
+//    POST   /api/kunde/registrieren          { name, email, pferd } → Bestätigungslink per E-Mail
 //    GET    /api/kunde/dateien               freigegebene Dateien
 //    GET    /api/kunde/dateien/:id[?anzeigen=1]   Datei abrufen
 //    GET    /api/kunde/berichte              freigegebene Berichte und To-do-Listen
@@ -76,6 +77,7 @@
     linkPruefen: function (token) { return rufe('GET', 'kunde/link?token=' + id(token)); },
     passwortSetzen: function (token, passwort) { return rufe('POST', 'kunde/passwort', { token: token, passwort: passwort }); },
     passwortVergessen: function (email) { return rufe('POST', 'kunde/passwort-vergessen', { email: email }); },
+    registrieren: function (d) { return rufe('POST', 'kunde/registrieren', d); },
     dateien: function () { return rufe('GET', 'kunde/dateien'); },
     dateiUrl: function (dateiId, anzeigen) { return BASIS + '/kunde/dateien/' + id(dateiId) + (anzeigen ? '?anzeigen=1' : ''); },
 
