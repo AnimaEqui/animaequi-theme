@@ -45,6 +45,7 @@ Bei **jeder inhaltlichen Änderung** (Texte, Preise, Leistungen, Kontaktdaten, E
 ## Web-App (installierbar)
 
 - Kunden-App: `manifest.webmanifest` (Start `/`, Verknüpfungen Termin buchen, Persönlicher Zugang und Biotensegrales Training)
+- Persönlicher Zugang als App: `kunde.webmanifest` (Start `/kunde/`), wird von `kunde.html` eingebunden
 - Kalender-App für Franziska: `admin.webmanifest` (Start und Bereich `/admin/`), wird von `admin.html` eingebunden
 - `sw.js`: erst Netz, ohne Verbindung aus dem Speicher; `/api/` wird nie zwischengespeichert; ohne Verbindung und ohne gespeicherte Seite erscheint eine Hinweisseite. Bei Dateiänderungen `CACHE` hochzählen.
 - „Als App installieren“ (`js/main.js`): Knopf im Seitenfuß und an Stellen mit `data-app-install`. Android/Chrome/Edge zeigen den Installationsdialog, iPhone/iPad eine kurze Anleitung.

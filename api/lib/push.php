@@ -16,6 +16,20 @@ function b64u_lesen(string $s): string { return (string)base64_decode(strtr($s, 
 
 function push_moeglich(): bool { return function_exists('openssl_pkey_derive') && function_exists('curl_multi_init') && in_array('aes-128-gcm', openssl_get_cipher_methods(), true); }
 
+// Neues EC-Schlüsselpaar. Manche Server haben keine openssl.cnf, dann mit eigener Minimaldatei.
+function push_neues_paar(?string &$pem = null): OpenSSLAsymmetricKey|false {
+  $opt = ['curve_name' => 'prime256v1', 'private_key_type' => OPENSSL_KEYTYPE_EC];
+  $k = @openssl_pkey_new($opt);
+  if ($k && @openssl_pkey_export($k, $pem)) return $k;
+  $cnf = tempnam(sys_get_temp_dir(), 'ae');
+  if ($cnf === false) return false;
+  file_put_contents($cnf, "[req]\ndefault_bits = 2048\ndistinguished_name = dn\n[dn]\n");
+  $k = @openssl_pkey_new($opt + ['config' => $cnf]);
+  $ok = $k && @openssl_pkey_export($k, $pem, null, ['config' => $cnf]);
+  @unlink($cnf);
+  return $ok ? $k : false;
+}
+
 // Schlüsselpaar des Absenders, einmalig erzeugt und im Datenordner abgelegt
 function push_schluessel(): ?array {
   static $s = null;
@@ -27,8 +41,8 @@ function push_schluessel(): ?array {
     $s = json_decode(substr($inhalt, (int)strpos($inhalt, "\n") + 1), true);
     if (!empty($s['privat'])) return $s;
   }
-  $k = openssl_pkey_new(['curve_name' => 'prime256v1', 'private_key_type' => OPENSSL_KEYTYPE_EC]);
-  if (!$k || !openssl_pkey_export($k, $pem)) return null;
+  $k = push_neues_paar($pem);
+  if (!$k) return null;
   $s = ['privat' => $pem, 'oeffentlich' => b64u(push_punkt($k))];
   if (file_put_contents($f, "<?php exit; ?>\n" . json_encode($s), LOCK_EX) === false) { $s = null; return null; }
   @chmod($f, 0600);
@@ -48,7 +62,7 @@ function push_verschluesseln(string $inhalt, string $p256dh, string $auth): ?str
   $ziel = b64u_lesen($p256dh); $geheim = b64u_lesen($auth);
   if (strlen($ziel) !== 65 || $ziel[0] !== "\x04" || strlen($geheim) !== 16) return null;
   $pub = push_schluessel_aus_punkt($ziel);
-  $eigen = openssl_pkey_new(['curve_name' => 'prime256v1', 'private_key_type' => OPENSSL_KEYTYPE_EC]);
+  $eigen = push_neues_paar();
   if (!$pub || !$eigen) return null;
   $gemeinsam = openssl_pkey_derive($pub, $eigen, 32);
   if ($gemeinsam === false) return null;
@@ -103,16 +117,19 @@ function push_ist_an(string $empfaenger, string $endpunkt): bool {
 
 // ---------- Senden ----------
 // Gibt zurück, auf wie vielen Geräten der Push-Dienst die Nachricht angenommen hat.
-function push_senden(string $empfaenger, string $titel, string $text, string $url): int {
+// $nur: nur an dieses Gerät (Endpunkt). $fehler: Grund, falls ein Gerät nicht erreicht wurde (für die Testnachricht).
+function push_senden(string $empfaenger, string $titel, string $text, string $url, string $nur = '', ?string &$fehler = null): int {
   try {
-    $st = berichte_db()->prepare('SELECT * FROM push_abos WHERE empfaenger = ?'); $st->execute([$empfaenger]);
+    $st = berichte_db()->prepare('SELECT * FROM push_abos WHERE empfaenger = ?' . ($nur !== '' ? ' AND id = ?' : ''));
+    $st->execute($nur !== '' ? [$empfaenger, push_abo_id($empfaenger, $nur)] : [$empfaenger]);
     $abos = $st->fetchAll();
-    if (!$abos || !($s = push_schluessel())) return 0;
+    if (!$abos) { $fehler = 'nicht_angemeldet_geraet'; return 0; }
+    if (!($s = push_schluessel())) { $fehler = 'schluessel'; error_log('AnimaEqui Push: kein Schlüssel'); return 0; }
     $inhalt = json_encode(['titel' => mb_substr($titel, 0, 100), 'text' => mb_substr($text, 0, 200), 'url' => $url], JSON_UNESCAPED_UNICODE);
     $m = curl_multi_init(); $laufend = [];
     foreach ($abos as $a) {
       $koerper = push_verschluesseln($inhalt, $a['p256dh'], $a['auth']);
-      if ($koerper === null) continue;
+      if ($koerper === null) { $fehler = 'verschluesselung'; continue; }
       $c = curl_init($a['endpunkt']);
       curl_setopt_array($c, [CURLOPT_POST => true, CURLOPT_POSTFIELDS => $koerper, CURLOPT_RETURNTRANSFER => true, CURLOPT_FOLLOWLOCATION => false,
         CURLOPT_CONNECTTIMEOUT => 4, CURLOPT_TIMEOUT => 6,
@@ -123,14 +140,15 @@ function push_senden(string $empfaenger, string $titel, string $text, string $ur
     $ok = 0;
     foreach ($laufend as [$c, $id]) {
       $code = (int)curl_getinfo($c, CURLINFO_RESPONSE_CODE);
-      if ($code >= 200 && $code < 300) $ok++;
-      elseif ($code === 404 || $code === 410) berichte_db()->prepare('DELETE FROM push_abos WHERE id = ?')->execute([$id]); // Gerät abgemeldet
-      else error_log("AnimaEqui Push: Antwort $code " . curl_error($c));
-      curl_multi_remove_handle($m, $c);
+      if ($code >= 200 && $code < 300) { $ok++; continue; }
+      $grund = $code ? preg_replace('/[^\w .:-]/', '', substr((string)curl_multi_getcontent($c), 0, 80)) : 'Netz ' . curl_errno($c);
+      $fehler = trim(parse_url(curl_getinfo($c, CURLINFO_EFFECTIVE_URL), PHP_URL_HOST) . " $code $grund");
+      if ($code === 404 || $code === 410) berichte_db()->prepare('DELETE FROM push_abos WHERE id = ?')->execute([$id]); // Gerät abgemeldet
+      else error_log("AnimaEqui Push: $fehler " . curl_error($c));
     }
     curl_multi_close($m);
     return $ok;
-  } catch (Throwable $t) { error_log('AnimaEqui Push: ' . $t->getMessage()); return 0; }
+  } catch (Throwable $t) { $fehler = 'server'; error_log('AnimaEqui Push: ' . $t->getMessage()); return 0; }
 }
 
 // Kunden informieren: Push, sonst E-Mail. Wer noch kein Passwort hat, bekommt per E-Mail den Link dafür mit.

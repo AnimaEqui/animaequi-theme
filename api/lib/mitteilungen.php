@@ -61,6 +61,7 @@ function kunde_informieren(array $e, string $status, array $E): void {
     $text = "Hallo {$e['kunde']['name']},\n\nleider klappt der Termin am $wann nicht. Schau gern nach einem anderen Termin: {$k['website_url']}/termin/\n\nViele Grüße\nFranziska Koch\nAnimaEqui\n";
   }
   mail_senden($e['kunde']['email'], $betreff, $text);
+  if (!empty($e['kunde']['kundeId'])) push_senden($e['kunde']['kundeId'], $betreff, $status === 'bestaetigt' ? "$wann. Einzelheiten stehen in deiner E-Mail." : "Der Termin am $wann klappt leider nicht. Mehr dazu in deiner E-Mail.", '/kunde/');
 }
 
 function ics_erzeugen(array $eintraege, array $E): string {

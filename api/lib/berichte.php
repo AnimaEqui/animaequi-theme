@@ -285,12 +285,20 @@ function berichte_routen(string $methode, string $pfad): void {
   $ID = '([a-z0-9-]{1,40})';
 
   // --- Push (Kunde und Admin gleich aufgebaut) ---
-  if ($passt('(GET|POST) (kunde|admin)/push(/status|/abmelden)?')) {
+  if ($passt('(GET|POST) (kunde|admin)/push(/status|/abmelden|/test)?')) {
     if ($m[2] === 'admin') { nur_admin(); $wer = 'admin'; } else $wer = nur_kunde()['id'];
     if ($m[1] === 'GET') { $s = push_schluessel(); antwort(['ok' => true, 'schluessel' => $s['oeffentlich'] ?? null]); }
     $d = eingabe(); $art = $m[3] ?? '';
     if ($art === '/status') antwort(['ok' => true, 'an' => push_ist_an($wer, text(skalar($d['endpunkt'] ?? ''), 1000))]);
     if ($art === '/abmelden') { push_abmelden($wer, text(skalar($d['endpunkt'] ?? ''), 1000)); antwort(['ok' => true]); }
+    // Testnachricht nur an dieses Gerät; nennt den genauen Grund, wenn sie nicht rausgeht
+    if ($art === '/test') {
+      if (ereignis_zaehlen('push_test', 600) >= 10) antwort(['ok' => false, 'fehler' => 'zu_viele'], 429);
+      ereignis_merken('push_test'); $grund = null; $e = text(skalar($d['endpunkt'] ?? ''), 1000);
+      if ($e === '') $fehler('eingabe');
+      $n = push_senden($wer, 'Benachrichtigungen sind eingeschaltet', 'So sieht eine Nachricht von AnimaEqui aus.', $wer === 'admin' ? '/admin/' : '/kunde/', $e, $grund);
+      antwort($n ? ['ok' => true] : ['ok' => false, 'fehler' => 'push', 'grund' => $grund]);
+    }
     push_anmelden($wer, $d) ? antwort(['ok' => true]) : $fehler('eingabe');
   }
 
