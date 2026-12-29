@@ -72,7 +72,11 @@
   function detail(k) {
     var box = el('div', 'kunde-detail');
 
+    // Berichte, To-do-Listen und Fotos
+    if (window.AdminBerichte) box.appendChild(window.AdminBerichte.fuerKunde(k));
+
     // Hochladen
+    box.appendChild(el('h3', 'detail-titel', 'Andere Unterlagen'));
     var form = el('form', 'upload-form'); form.noValidate = true;
     var fId = 'upload-' + k.id;
     var f1 = el('div', 'field'); var l1 = el('label', null, 'Datei'); l1.htmlFor = fId;
@@ -85,7 +89,7 @@
     var note = el('p', 'hint'); note.setAttribute('role', 'status');
     note.textContent = k.zustellung === 'email'
       ? k.name + ' bekommt die Datei als E-Mail-Anhang (bis 10 MB, größere als Link zum Kundenbereich).'
-      : k.name + ' bekommt eine E-Mail mit dem Hinweis auf die neue Unterlage' + (k.zugangAktiv ? '.' : ' und einem Link, um das Passwort festzulegen.');
+      : k.name + ' bekommt ' + (k.zugangAktiv ? 'eine Benachrichtigung oder E-Mail mit dem Hinweis auf die neue Unterlage.' : 'eine E-Mail mit dem Hinweis auf die neue Unterlage und einem Link, um das Passwort festzulegen.');
     form.appendChild(f1); form.appendChild(f2); form.appendChild(senden); form.appendChild(note);
     datei.addEventListener('change', function () {
       if (datei.files[0] && !titel.value) titel.value = datei.files[0].name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ');
@@ -100,7 +104,7 @@
         senden.disabled = false;
         if (!r.ok) { note.textContent = fehlerText(r.fehler); return; }
         datei.value = ''; titel.value = '';
-        note.textContent = '„' + r.datei.titel + '“ ' + (r.zugestellt === 'email' ? 'ist per E-Mail an ' + k.email + ' unterwegs.' : 'ist freigegeben, ' + k.name + ' wurde per E-Mail informiert.');
+        note.textContent = '„' + r.datei.titel + '“ ' + (r.zugestellt === 'email' ? 'ist per E-Mail an ' + k.email + ' unterwegs.' : 'ist freigegeben, ' + k.name + ' wurde ' + (r.zugestellt === 'push' ? 'per Benachrichtigung' : 'per E-Mail') + ' informiert.');
         dateienLaden(k, dl);
       });
     });
@@ -151,7 +155,7 @@
     }));
     var loesch = btn('Kunde löschen', 'btn-warn', function () {
       if (loesch.dataset.sicher !== '1') {
-        loesch.dataset.sicher = '1'; loesch.textContent = 'Wirklich löschen? Alle ' + k.dateien + ' Unterlagen werden mit gelöscht';
+        loesch.dataset.sicher = '1'; loesch.textContent = 'Wirklich löschen? Alle Unterlagen, Berichte und Fotos werden mit gelöscht';
         return;
       }
       API.kundeLoeschen(k.id).then(function () { offen = null; laden(); });
@@ -206,6 +210,8 @@
   // Laden, sobald der Admin-Bereich sichtbar wird (nach der Anmeldung)
   var view = $('admin-view');
   new MutationObserver(function () { if (!view.hidden) laden(); }).observe(view, { attributes: true, attributeFilter: ['hidden'] });
-  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && !view.hidden) laden(); });
+  // Ist ein Kunde geöffnet, nicht neu aufbauen: Beim Zurückkommen aus der Kamera ginge sonst das Foto verloren.
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && !view.hidden && offen === null) laden(); });
+  window.AdminKunden = { oeffnen: function (id) { offen = id; $('k-suche').value = ''; laden(); } };
   if (!view.hidden) laden();
 })();

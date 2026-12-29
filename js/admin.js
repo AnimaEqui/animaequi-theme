@@ -21,7 +21,7 @@
   function zeige() {
     API.status().then(function (s) {
       var drin = !!s.angemeldet;
-      $('login-view').hidden = drin; $('admin-view').hidden = !drin; $('logout').hidden = !drin;
+      $('login-view').hidden = drin; $('admin-view').hidden = !drin; $('logout').hidden = !drin; $('editor-view').hidden = true;
       if (drin) { alles(); if (server) API.aboUrl().then(function (u) { $('abo-url').value = u || ''; }); }
       else (server ? $('user') : $('pw')).focus();
     });
@@ -34,7 +34,7 @@
       err.hidden = !!r.ok; $('pw').value = ''; zeige();
     });
   });
-  $('logout').addEventListener('click', function () { API.logout().then(zeige); });
+  $('logout').addEventListener('click', function () { (server && window.Push ? window.Push.vergessen('admin') : Promise.resolve()).then(API.logout).then(zeige); });
   $('abo-copy').addEventListener('click', function () {
     var u = $('abo-url').value;
     (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(function () { $('abo-note').textContent = 'Adresse kopiert.'; },

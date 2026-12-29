@@ -2,13 +2,13 @@
 (function () {
   var API = window.KundenAPI;
   var $ = function (id) { return document.getElementById(id); };
-  var VIEWS = ['login-view', 'vergessen-view', 'passwort-view', 'bereich-view'];
+  var VIEWS = ['login-view', 'vergessen-view', 'passwort-view', 'bereich-view', 'bericht-view'];
   var ART = { pdf: 'PDF', jpg: 'Bild', jpeg: 'Bild', png: 'Bild', webp: 'Bild', heic: 'Bild', doc: 'Word', docx: 'Word', odt: 'Text', xls: 'Excel', xlsx: 'Excel', ods: 'Tabelle', txt: 'Text' };
-  var token = null;
+  var token = null, ziel = null;
 
   function zeige(id) {
     VIEWS.forEach(function (v) { $(v).hidden = v !== id; });
-    $('logout').hidden = id !== 'bereich-view';
+    $('logout').hidden = id !== 'bereich-view' && id !== 'bericht-view';
     var h = $(id).querySelector('h1'); if (h) { h.tabIndex = -1; }
   }
   function el(tag, cls, text) { var x = document.createElement(tag); if (cls) x.className = cls; if (text != null) x.textContent = text; return x; }
@@ -40,6 +40,8 @@
       });
       return;
     }
+    ziel = p.get('bericht'); // aus einer Benachrichtigung oder E-Mail
+    if (location.search) history.replaceState(null, '', location.pathname);
     API.status().then(function (s) {
       if (s.angemeldet) bereich(s.kunde); else { zeige('login-view'); $('email').focus(); }
     });
@@ -56,7 +58,7 @@
       err.hidden = false;
     });
   });
-  $('logout').addEventListener('click', function () { API.logout().then(function () { zeige('login-view'); $('email').focus(); }); });
+  $('logout').addEventListener('click', function () { window.KundenBerichte.vergessen(); window.Push.vergessen('kunde').then(API.logout).then(function () { zeige('login-view'); $('email').focus(); }); });
 
   // ---------- Passwort vergessen ----------
   $('vergessen-start').addEventListener('click', function () { $('v-email').value = $('email').value; zeige('vergessen-view'); $('v-email').focus(); });
@@ -87,11 +89,14 @@
   function bereich(k) {
     $('bereich-title').textContent = 'Hallo ' + (k && k.name ? k.name.split(' ')[0] : '');
     zeige('bereich-view');
+    window.KundenBerichte.laden();
+    window.Push.karte($('push-karte'), 'kunde');
+    if (ziel) { window.KundenBerichte.oeffnen(ziel); ziel = null; }
     var ul = $('dateien'); ul.innerHTML = ''; ul.appendChild(el('li', 'hint', 'Unterlagen werden geladen …'));
     API.dateien().then(function (r) {
       ul.innerHTML = '';
       if (!r.ok) { if (r.httpStatus === 401) { zeige('login-view'); return; } ul.appendChild(el('li', 'hint', fehlerText(r.fehler))); return; }
-      if (!r.dateien.length) { ul.appendChild(el('li', 'hint', 'Noch keine Unterlagen. Sobald ich etwas für dich bereitstelle, bekommst du eine E-Mail.')); return; }
+      if (!r.dateien.length) { ul.appendChild(el('li', 'hint', 'Noch keine Unterlagen. Sobald ich etwas für dich bereitstelle, bekommst du Bescheid.')); return; }
       r.dateien.forEach(function (d) {
         var li = el('li', 'datei');
         var info = el('div', 'datei-info');
@@ -100,11 +105,9 @@
         li.appendChild(info);
         var akt = el('div', 'datei-aktionen');
         if (d.anzeigbar) {
-          var a = el('a', 'btn btn-outline-dark btn-sm', 'Ansehen'); a.href = API.dateiUrl(d.id, true); a.target = '_blank'; a.rel = 'noopener';
-          a.setAttribute('aria-label', d.titel + ' ansehen'); akt.appendChild(a);
+          akt.appendChild(window.Felder.dateiKnopf('Ansehen', 'btn-outline-dark', API.dateiUrl(d.id, true), d.dateiname, false, d.titel + ' ansehen'));
         }
-        var dl = el('a', 'btn btn-dark btn-sm', 'Herunterladen'); dl.href = API.dateiUrl(d.id, false); dl.setAttribute('download', d.dateiname);
-        dl.setAttribute('aria-label', d.titel + ' herunterladen'); akt.appendChild(dl);
+        if (!d.anzeigbar || navigator.standalone !== true) akt.appendChild(window.Felder.dateiKnopf('Herunterladen', 'btn-dark', API.dateiUrl(d.id, false), d.dateiname, true, d.titel + ' herunterladen'));
         li.appendChild(akt);
         ul.appendChild(li);
       });
@@ -116,5 +119,6 @@
     if (document.visibilityState === 'visible' && !$('bereich-view').hidden) API.status().then(function (s) { if (s.angemeldet) bereich(s.kunde); else zeige('login-view'); });
   });
 
+  window.KundenBereich = { zeige: zeige };
   start();
 })();

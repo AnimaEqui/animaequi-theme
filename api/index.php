@@ -56,6 +56,7 @@ require __DIR__ . '/lib/engine.php';
 require __DIR__ . '/lib/auth.php';
 require __DIR__ . '/lib/mitteilungen.php';
 require __DIR__ . '/lib/kunden.php';
+foreach (['formulare', 'berichte', 'pdf', 'berichte_pdf', 'push'] as $lib) require __DIR__ . "/lib/$lib.php";
 
 $methode = $_SERVER['REQUEST_METHOD'];
 $pfad = trim($_SERVER['PATH_INFO'] ?? ($_GET['r'] ?? ''), '/');
@@ -136,6 +137,7 @@ try {
       eintrag_speichern($e);
       ereignis_merken('anfrage');
       neue_anfrage_melden($e, $E);
+      push_senden('admin', $e['typ'] === 'sonderanfrage' ? 'Neue Sonderanfrage' : 'Neue Terminanfrage', $kunde['name'] . ', ' . datum_de($datum), '/admin/');
       antwort(['ok' => true, 'id' => $e['id'], 'auswahl' => auswahl_ausgabe($a), 'zahlung' => eintrag_zahlung($e, $E)], 201);
 
     case $methode === 'GET' && $pfad === 'kalender.ics':
@@ -332,7 +334,9 @@ try {
       if ($d) datei_loeschen($d);
       antwort(['ok' => true]);
 
+    // Formular-Baukasten, Berichte mit Antwort, Fotos und Push: siehe lib/berichte.php
     default:
+      berichte_routen($methode, $pfad);
       antwort(['ok' => false, 'fehler' => 'unbekannt'], 404);
   }
 } catch (Throwable $t) {
