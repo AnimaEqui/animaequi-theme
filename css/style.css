@@ -31,21 +31,22 @@ h2{font-size:clamp(32px,4vw,42px);line-height:1.2}
 
 /* Kopfzeile */
 .site-header{background:var(--black);color:var(--light);position:sticky;top:0;z-index:50}
-.site-header .wrap{display:flex;justify-content:space-between;align-items:center;gap:12px 32px;padding-top:12px;padding-bottom:12px;flex-wrap:wrap}
+.site-header .wrap{max-width:1240px;display:flex;justify-content:space-between;align-items:center;gap:12px 32px;padding-top:12px;padding-bottom:12px;flex-wrap:wrap}
 .brand{font-family:var(--serif);font-style:italic;font-weight:500;font-size:28px;color:var(--bronze);text-decoration:none}
 .nav-toggle{display:none;background:none;border:1px solid var(--bronze);color:var(--light);border-radius:8px;padding:10px 14px;font:inherit;cursor:pointer;min-height:44px}
-.main-nav ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;align-items:center;gap:4px 24px;font-size:17px}
+.main-nav ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px;font-size:16px}
 .main-nav a{color:var(--light);text-decoration:none;display:inline-block;padding:12px 4px}
 .main-nav a.btn{padding:12px 24px}
 .zugang-icon{display:none;align-items:center;justify-content:center;width:44px;height:44px;margin-left:auto;color:var(--light);border-radius:8px}
-@media (max-width:900px){
+@media (max-width:1200px){
   .nav-toggle{display:block}
   .zugang-icon{display:flex}
   .site-header .wrap{column-gap:12px}
   .main-nav{display:none;flex-basis:100%}
   .main-nav.open{display:block}
-  .main-nav ul{flex-direction:column;align-items:flex-start;padding-bottom:12px}
+  .main-nav ul{flex-direction:column;align-items:flex-start;padding-bottom:12px;font-size:17px}
 }
+@media (max-width:360px){.site-header .wrap{column-gap:4px;padding-left:16px;padding-right:16px}.site-header .brand{font-size:24px}}
 
 /* Hero */
 .hero{background:#000;color:var(--light)}
@@ -330,6 +331,8 @@ fieldset.adresse legend{font-weight:600;margin-bottom:8px;padding:0}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);border:0}
 .kunde-gruss{font-size:32px;margin-bottom:8px}
 .kunde-links{margin:0}
+.zugang-neu{border-top:1px solid var(--line);margin-top:8px;padding-top:24px}
+.zugang-neu h2{font-size:24px;margin:0 0 16px}
 .datei-liste,.kunden-liste{list-style:none;margin:16px 0 0;padding:0;display:flex;flex-direction:column;gap:12px}
 .datei{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 18px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
 .datei-info{display:flex;flex-direction:column;min-width:0}

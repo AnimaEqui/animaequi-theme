@@ -2,7 +2,7 @@
 (function () {
   var API = window.KundenAPI;
   var $ = function (id) { return document.getElementById(id); };
-  var VIEWS = ['login-view', 'vergessen-view', 'passwort-view', 'bereich-view', 'bericht-view'];
+  var VIEWS = ['login-view', 'vergessen-view', 'neu-view', 'passwort-view', 'bereich-view', 'bericht-view'];
   var ART = { pdf: 'PDF', jpg: 'Bild', jpeg: 'Bild', png: 'Bild', webp: 'Bild', heic: 'Bild', doc: 'Word', docx: 'Word', odt: 'Text', xls: 'Excel', xlsx: 'Excel', ods: 'Tabelle', txt: 'Text' };
   var token = null, ziel = null;
 
@@ -69,6 +69,23 @@
     if (!/\S+@\S+\.\S+/.test(mail)) { $('vergessen-note').textContent = 'Bitte gib eine gültige E-Mail-Adresse ein.'; return; }
     API.passwortVergessen(mail).then(function (r) {
       $('vergessen-note').textContent = r.ok ? 'Wenn die Adresse bei mir hinterlegt ist, ist der Link jetzt unterwegs. Schau auch im Spam-Ordner nach.' : fehlerText(r.fehler);
+    });
+  });
+
+  // ---------- Selbst registrieren ----------
+  $('neu-start').addEventListener('click', function () { $('n-email').value = $('email').value; zeige('neu-view'); $('n-name').focus(); });
+  $('neu-zurueck').addEventListener('click', function () { zeige('login-view'); $('email').focus(); });
+  $('neu-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var note = $('neu-note'), name = $('n-name').value.trim(), mail = $('n-email').value.trim();
+    if (name.length < 2) { note.textContent = 'Bitte gib deinen Namen ein.'; $('n-name').focus(); return; }
+    if (!/\S+@\S+\.\S+/.test(mail)) { note.textContent = 'Bitte gib eine gültige E-Mail-Adresse ein.'; $('n-email').focus(); return; }
+    $('neu-senden').disabled = true;
+    API.registrieren({ name: name, email: mail, pferd: $('n-pferd').value.trim() }).then(function (r) {
+      $('neu-senden').disabled = false;
+      note.textContent = r.ok ? 'Der Link ist unterwegs an ' + mail + '. Schau auch im Spam-Ordner nach.'
+        : r.fehler === 'zu_viele' ? 'Zu viele Versuche. Bitte warte eine Stunde.'
+        : r.fehler === 'eingabe' ? 'Bitte prüfe Name und E-Mail-Adresse.' : fehlerText(r.fehler);
     });
   });
 

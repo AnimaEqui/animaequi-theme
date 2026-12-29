@@ -18,6 +18,7 @@ Website von AnimaEqui (Franziska Koch) mit Terminbuchung, als WordPress-Theme f�
 
 - Bei der Buchung wählt der Kunde „Unterlagen über Kundenzugang“ oder „per E-Mail“ (`unterlagen`: `zugang`/`email`). Die Anfrage legt den Kunden an bzw. verknüpft ihn über die E-Mail-Adresse (`kunde.kundeId` im Eintrag).
 - Bestätigt Franziska den Termin, bekommt ein Kunde mit `zugang` ohne Passwort einen Einladungslink (14 Tage gültig) und legt damit sein Passwort fest.
+- Selbst registrieren: `POST /api/kunde/registrieren`. Bis zur Bestätigung per E-Mail ist der Kunde `unbestaetigt`, im Admin unsichtbar und wird nach Ablauf des Links gelöscht. Die Antwort verrät nie, ob eine E-Mail bekannt ist.
 - Admin (`/admin/`, Bereich „Kunden und Unterlagen“): Kunden anlegen, bearbeiten, einladen, löschen (mit allen Dateien); Dateien hochladen (PDF, Bilder, Office, Text, bis 20 MB).
 - Zustellung beim Hochladen (`neue_datei_zustellen` in `api/lib/kunden.php`): `email` = Datei als Anhang (bis 10 MB), `zugang` = Hinweis-Mail. Mit eingeschaltetem Push kommt statt der Hinweis-Mail eine Benachrichtigung.
 - Dateien liegen in `wp-content/animaequi-daten/kundendateien/` (gesperrt) und werden nur über `/api/kunde/dateien/:id` bzw. `/api/admin/dateien/:id` ausgeliefert.

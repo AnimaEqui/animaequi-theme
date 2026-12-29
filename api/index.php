@@ -260,6 +260,11 @@ try {
       $r = kunde_passwort_setzen(text($d['token'] ?? '', 100), (string)($d['passwort'] ?? ''));
       antwort($r, $r['ok'] ? 200 : ($r['fehler'] === 'gesperrt' ? 429 : 422));
 
+    // Selbst registrieren: antwortet immer gleich, der Link kommt per E-Mail
+    case $methode === 'POST' && $pfad === 'kunde/registrieren':
+      $f = kunde_registrieren(eingabe());
+      antwort($f ? ['ok' => false, 'fehler' => $f] : ['ok' => true], $f === 'zu_viele' ? 429 : ($f ? 422 : 200));
+
     // Passwort vergessen: antwortet immer gleich, damit nicht erkennbar ist, ob die E-Mail bekannt ist
     case $methode === 'POST' && $pfad === 'kunde/passwort-vergessen':
       $d = eingabe();
