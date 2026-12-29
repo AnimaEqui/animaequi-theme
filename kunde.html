@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kundenbereich – AnimaEqui</title>
-<meta name="description" content="Kundenbereich von AnimaEqui: Trainingspläne, Fütterungspläne und weitere Unterlagen für dein Pferd an einem Ort.">
+<meta name="description" content="Kundenbereich von AnimaEqui: Berichte, To-do-Listen, Trainingspläne, Fotos und weitere Unterlagen für dein Pferd an einem Ort.">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0d0b09">
@@ -32,7 +32,7 @@
   <!-- Anmelden -->
   <section id="login-view" class="wrap login-box" aria-labelledby="login-title" hidden>
     <h1 id="login-title">Kundenbereich</h1>
-    <p>Hier findest du Trainingspläne, Fütterungspläne und andere Unterlagen, die ich für dich und dein Pferd bereitstelle.</p>
+    <p>Hier findest du Berichte, To-do-Listen, Trainingspläne, Fotos und andere Unterlagen, die ich für dich und dein Pferd bereitstelle.</p>
     <form id="login-form" novalidate>
       <div class="field"><label for="email">E-Mail-Adresse</label><input id="email" type="email" autocomplete="username" required></div>
       <div class="field"><label for="pw">Passwort</label><input id="pw" type="password" autocomplete="current-password" required></div>
@@ -72,7 +72,15 @@
   <div id="bereich-view" class="wrap admin-wrap" hidden>
     <section class="panel" aria-labelledby="bereich-title">
       <h1 id="bereich-title" class="kunde-gruss">Hallo</h1>
-      <p class="hint">Hier liegen deine Unterlagen. Über neue Unterlagen informiere ich dich per E-Mail.</p>
+      <div id="push-karte" class="push-karte"></div>
+    </section>
+    <section class="panel" aria-labelledby="berichte-title" id="berichte-panel" hidden>
+      <h2 id="berichte-title">Berichte und To-do-Listen</h2>
+      <ul class="datei-liste" id="berichte"></ul>
+    </section>
+    <section class="panel" aria-labelledby="fotos-title" id="fotos-panel" hidden>
+      <h2 id="fotos-title">Fotos</h2>
+      <div class="foto-grid" id="fotos"></div>
     </section>
     <section class="panel" aria-labelledby="dateien-title">
       <h2 id="dateien-title">Deine Unterlagen</h2>
@@ -80,6 +88,9 @@
     </section>
     <p class="app-install-slot" data-app-install hidden></p>
   </div>
+
+  <!-- Ein Bericht mit Antwort -->
+  <div id="bericht-view" class="wrap admin-wrap" hidden><article class="panel" id="bericht"></article></div>
 </main>
 
 <footer class="site-footer">
@@ -89,6 +100,9 @@
 <script src="js/main.js"></script>
 <script src="js/buchung-config.js"></script>
 <script src="js/kunden-api.js"></script>
+<script src="js/felder.js"></script>
+<script src="js/push.js"></script>
+<script src="js/kunde-berichte.js"></script>
 <script src="js/kunde.js"></script>
 </body>
 </html>

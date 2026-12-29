@@ -160,6 +160,7 @@ function kunde_aendern(string $id, array $f): void {
 
 // Kunde mit allen Dateien und Sitzungen löschen (Recht auf Löschung)
 function kunde_loeschen(string $id): void {
+  berichte_kunde_loeschen($id);
   $pdo = kunden_db();
   $st = $pdo->prepare('SELECT ablage FROM dateien WHERE kunde_id = ?');
   $st->execute([$id]);
@@ -205,11 +206,9 @@ function passwort_link_senden(array $k): void {
     . "Wenn du kein neues Passwort angefordert hast, kannst du diese E-Mail einfach ignorieren.\n\nViele Grüße\nAnimaEqui\n");
 }
 
-// Neue Unterlage an den Kunden: je nach Wahl als E-Mail-Anhang oder als Hinweis-Mail
-// auf den Kundenbereich. Hier kommt später auch die Push-Benachrichtigung der App dazu.
-// Gibt zurück, wie zugestellt wurde: "email" (Anhang), "hinweis" (Hinweis auf den Kundenbereich).
+// Neue Unterlage an den Kunden: je nach Wahl als E-Mail-Anhang oder als Hinweis auf den Kundenbereich.
+// Gibt zurück, wie zugestellt wurde: "email" (Anhang), "push" oder "hinweis" (E-Mail mit Link).
 function neue_datei_zustellen(array $k, array $d): string {
-  $url = rtrim(konfig()['website_url'], '/') . '/kunde/';
   $pfad = dateien_ordner() . '/' . $d['ablage'];
   if (($k['zustellung'] ?? 'zugang') === 'email' && $d['groesse'] <= MAIL_ANHANG_MAX_MB * 1024 * 1024) {
     mail_mit_anhang($k['email'], 'Neue Unterlage von AnimaEqui: ' . $d['titel'],
@@ -217,14 +216,7 @@ function neue_datei_zustellen(array $k, array $d): string {
       $pfad, $d['dateiname'], DATEI_TYPEN[$d['endung']]);
     return 'email';
   }
-  $zugang = !empty($k['passwort_hash']);
-  $link = $zugang ? '' : einladung_senden_link($k);
-  mail_senden($k['email'], 'Neue Unterlage im AnimaEqui-Kundenbereich',
-    "Hallo {$k['name']},\n\nim Kundenbereich liegt eine neue Unterlage für dich: {$d['titel']}\n\n"
-    . ($zugang ? "Hier abrufen: $url\n" : "Lege über diesen Link dein Passwort fest, danach siehst du die Unterlage (Link gültig " . KUNDE_EINLADUNG_TAGE . " Tage):\n$link\n")
-    . "\nViele Grüße\nFranziska Koch, AnimaEqui\n");
-  // push_senden($k['id'], 'Neue Unterlage', $d['titel']);  // folgt mit der App
-  return 'hinweis';
+  return kunde_benachrichtigen($k, 'Neue Unterlage im Kundenbereich', 'Im Kundenbereich liegt eine neue Unterlage für dich: ' . $d['titel'], '/kunde/');
 }
 
 // Neuen Einladungslink erzeugen, ohne eigene E-Mail (für Hinweis-Mails)

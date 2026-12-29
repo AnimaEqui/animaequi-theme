@@ -195,7 +195,7 @@ function animaequi_root_inhalte(): array {
   }
   $dateien = [home_url('/'), home_url('/biotensegrales-training/'), home_url('/termin/'), home_url('/admin/'), home_url('/kunde/'), home_url('/impressum/'), home_url('/datenschutz/')];
   foreach (['css/style.css', 'js/main.js', 'js/plz-daten.js', 'js/buchung-config.js', 'js/termin-engine.js', 'js/termin-api.js',
-    'js/termin.js', 'js/admin.js', 'js/kunden-api.js', 'js/kunde.js', 'js/admin-kunden.js', 'assets/img/logo.png', 'assets/img/icon-192.png', 'assets/img/apple-touch-icon-180.png', 'assets/fonts/lora-normal-500.woff2',
+    'js/termin.js', 'js/admin.js', 'js/kunden-api.js', 'js/felder.js', 'js/push.js', 'js/kunde-berichte.js', 'js/kunde.js', 'js/admin-kunden.js', 'js/admin-berichte.js', 'assets/img/formulare/pferd-links.jpg', 'assets/img/formulare/pferd-rechts.jpg', 'assets/img/logo.png', 'assets/img/icon-192.png', 'assets/img/apple-touch-icon-180.png', 'assets/fonts/lora-normal-500.woff2',
     'assets/fonts/lora-italic-500.woff2', 'assets/fonts/sourcesans3-normal-400.woff2'] as $d) $dateien[] = $t . '/' . $d;
   $js = (string) @file_get_contents(get_template_directory() . '/sw.js');
   $js = preg_replace('#var DATEIEN = \[.*?\];#s', 'var DATEIEN = ' . wp_json_encode($dateien, JSON_UNESCAPED_SLASHES) . ';', $js);

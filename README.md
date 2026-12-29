@@ -13,9 +13,18 @@ Website von AnimaEqui (Franziska Koch) mit Terminbuchung, als WordPress-Theme f�
 - Bei der Buchung wählt der Kunde „Unterlagen über Kundenzugang“ oder „per E-Mail“ (`unterlagen`: `zugang`/`email`). Die Anfrage legt den Kunden an bzw. verknüpft ihn über die E-Mail-Adresse (`kunde.kundeId` im Eintrag).
 - Bestätigt Franziska den Termin, bekommt ein Kunde mit `zugang` ohne Passwort einen Einladungslink (14 Tage gültig) und legt damit sein Passwort fest.
 - Admin (`/admin/`, Bereich „Kunden und Unterlagen“): Kunden anlegen, bearbeiten, einladen, löschen (mit allen Dateien); Dateien hochladen (PDF, Bilder, Office, Text, bis 20 MB).
-- Zustellung beim Hochladen (`neue_datei_zustellen` in `api/lib/kunden.php`): `email` = Datei als Anhang (bis 10 MB), `zugang` = Hinweis-Mail. Hier kommt später die Push-Benachrichtigung der App dazu.
+- Zustellung beim Hochladen (`neue_datei_zustellen` in `api/lib/kunden.php`): `email` = Datei als Anhang (bis 10 MB), `zugang` = Hinweis-Mail. Mit eingeschaltetem Push kommt statt der Hinweis-Mail eine Benachrichtigung.
 - Dateien liegen in `wp-content/animaequi-daten/kundendateien/` (gesperrt) und werden nur über `/api/kunde/dateien/:id` bzw. `/api/admin/dateien/:id` ausgeliefert.
 - Anmeldung: Website per httpOnly-Cookie, App mit dem `schluessel` aus dem Login als `Authorization: Bearer …`. Alle Aufrufe stehen in `js/kunden-api.js`.
+
+## Formulare, Berichte und Push
+
+- Vorlagen (`api/lib/formulare.php`): Baukasten im Admin, Bereich „Formulare“. Aufbau als JSON (Abschnitte mit Feldern). Ein Bericht speichert den Aufbau, mit dem er angelegt wurde; Änderungen an der Vorlage gelten nur für neue Berichte. Startvorlagen: Akupressur & Gittertape, To-do-Liste.
+- Berichte, Antworten, Fotos (`api/lib/berichte.php`): Entwurf → Freigabe → Antwort des Kunden. `bericht_fuer_kunde()` ist die einzige Stelle, die entscheidet, was der Kunde sieht (API und PDF): keine internen Abschnitte, keine leeren Felder.
+- PDF (`api/lib/pdf.php`, `api/lib/berichte_pdf.php`): eigener Erzeuger ohne Bibliothek, Schriften in `api/schrift/`.
+- Push (`api/lib/push.php`): Web Push mit VAPID, Schlüssel liegt in `wp-content/animaequi-daten/push.php` (nicht löschen, sonst müssen alle Geräte neu eingeschaltet werden). Kommt kein Push an, geht eine E-Mail raus.
+- Anzeige und Ausfüllen der Felder: `js/felder.js`, gemeinsam für Admin (`js/admin-berichte.js`) und Kundenbereich (`js/kunde-berichte.js`).
+- Alle Aufrufe stehen in `js/kunden-api.js`.
 
 ## SEO und GEO (Regel)
 

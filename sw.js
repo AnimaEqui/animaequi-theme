@@ -1,10 +1,10 @@
 // Service Worker: macht die Seite als App installierbar und offline lesbar.
 // Bei Änderungen an Dateien die Versionsnummer erhöhen.
-var CACHE = 'animaequi-v14';
+var CACHE = 'animaequi-v15';
 var DATEIEN = [
   './', 'index.html', 'biotensegrales-training.html', 'termin.html', 'admin.html', 'kunde.html', 'impressum.html', 'datenschutz.html',
   'css/style.css', 'js/main.js', 'js/plz-daten.js', 'js/buchung-config.js',
-  'js/termin-engine.js', 'js/termin-api.js', 'js/termin.js', 'js/admin.js', 'js/kunden-api.js', 'js/kunde.js', 'js/admin-kunden.js',
+  'js/termin-engine.js', 'js/termin-api.js', 'js/termin.js', 'js/admin.js', 'js/kunden-api.js', 'js/felder.js', 'js/push.js', 'js/kunde-berichte.js', 'js/kunde.js', 'js/admin-kunden.js', 'js/admin-berichte.js', 'assets/img/formulare/pferd-links.jpg', 'assets/img/formulare/pferd-rechts.jpg',
   'assets/img/logo.png', 'assets/img/icon-192.png', 'assets/img/apple-touch-icon-180.png',
   'assets/fonts/lora-normal-500.woff2', 'assets/fonts/lora-italic-500.woff2', 'assets/fonts/sourcesans3-normal-400.woff2'
 ];
@@ -51,4 +51,22 @@ self.addEventListener('fetch', function (e) {
       });
     })
   );
+});
+
+// Benachrichtigungen (Web Push). Inhalt: { titel, text, url }, siehe api/lib/push.php
+self.addEventListener('push', function (e) {
+  var d = {};
+  try { d = e.data.json(); } catch (x) {}
+  var bild = (DATEIEN.filter(function (f) { return f.indexOf('icon-192.png') !== -1; })[0]) || undefined;
+  e.waitUntil(self.registration.showNotification(d.titel || 'AnimaEqui', { body: d.text || '', icon: bild, lang: 'de', data: { url: d.url || '/kunde/' } }));
+});
+self.addEventListener('notificationclick', function (e) {
+  e.notification.close();
+  var ziel = new URL(e.notification.data.url, self.location.origin);
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (fenster) {
+    var offen = fenster.filter(function (f) { return new URL(f.url).pathname === ziel.pathname; })[0];
+    if (!offen) return self.clients.openWindow(ziel.href);
+    offen.postMessage({ oeffnen: ziel.href });
+    return offen.focus();
+  }));
 });
