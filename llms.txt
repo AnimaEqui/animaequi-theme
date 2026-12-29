@@ -54,6 +54,6 @@
 - [Startseite]({{HOME}}/): Angebot, Preise, Ablauf, häufige Fragen, Kontakt
 - [Biotensegrales Training]({{HOME}}/biotensegrales-training/): Grundlagen, Rumpftragekompetenz, Vorteile, für welche Pferde
 - [Termin buchen]({{HOME}}/termin/): Terminvorschläge nach Postleitzahl
-- [Kundenbereich]({{HOME}}/kunde/): Anmeldung für Kundinnen und Kunden, Berichte, To-do-Listen, Fotos und Unterlagen wie Trainings- und Fütterungspläne
+- [Persönlicher Zugang (Kundenbereich)]({{HOME}}/kunde/): Anmeldung für Kundinnen und Kunden, Berichte, To-do-Listen, Fotos und Unterlagen wie Trainings- und Fütterungspläne
 - [Impressum]({{HOME}}/impressum/)
 - [Datenschutz]({{HOME}}/datenschutz/)

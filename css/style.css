@@ -37,8 +37,11 @@ h2{font-size:clamp(32px,4vw,42px);line-height:1.2}
 .main-nav ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;align-items:center;gap:4px 24px;font-size:17px}
 .main-nav a{color:var(--light);text-decoration:none;display:inline-block;padding:12px 4px}
 .main-nav a.btn{padding:12px 24px}
+.zugang-icon{display:none;align-items:center;justify-content:center;width:44px;height:44px;margin-left:auto;color:var(--light);border-radius:8px}
 @media (max-width:900px){
   .nav-toggle{display:block}
+  .zugang-icon{display:flex}
+  .site-header .wrap{column-gap:12px}
   .main-nav{display:none;flex-basis:100%}
   .main-nav.open{display:block}
   .main-nav ul{flex-direction:column;align-items:flex-start;padding-bottom:12px}
@@ -286,6 +289,7 @@ fieldset.adresse legend{font-weight:600;margin-bottom:8px;padding:0}
 .cookie-hinweis p{margin:0;flex:1 1 320px}
 .cookie-hinweis a{color:var(--bronze)}
 .cookie-hinweis .btn{flex:0 0 auto}
+@media (max-width:600px){.cookie-hinweis{left:8px;right:8px;bottom:8px;gap:10px;padding:10px 14px;font-size:14px;line-height:1.4;flex-wrap:nowrap}.cookie-hinweis p{flex:1 1 0}.cookie-hinweis .btn{padding:8px 14px;font-size:14px}}
 
 /* Seite im Aufbau (Vorschau-Schutz) */
 .aufbau-seite{min-height:100vh;display:flex;flex-direction:column;background:var(--black);color:var(--light)}

@@ -54,6 +54,17 @@
       ]
     },
     {
+      "name": "Persönlicher Zugang",
+      "short_name": "Zugang",
+      "url": "./kunde.html",
+      "icons": [
+        {
+          "src": "assets/img/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
       "name": "Biotensegrales Training",
       "short_name": "Training",
       "url": "./biotensegrales-training.html",
