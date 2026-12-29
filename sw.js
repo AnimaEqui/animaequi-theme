@@ -1,6 +1,6 @@
 // Service Worker: macht die Seite als App installierbar und offline lesbar.
 // Bei Änderungen an Dateien die Versionsnummer erhöhen.
-var CACHE = 'animaequi-v15';
+var CACHE = 'animaequi-v16';
 var DATEIEN = [
   './', 'index.html', 'biotensegrales-training.html', 'termin.html', 'admin.html', 'kunde.html', 'impressum.html', 'datenschutz.html',
   'css/style.css', 'js/main.js', 'js/plz-daten.js', 'js/buchung-config.js',
@@ -33,6 +33,7 @@ self.addEventListener('activate', function (e) {
 self.addEventListener('fetch', function (e) {
   var req = e.request;
   if (req.method !== 'GET' || req.url.indexOf('/api/') !== -1) return;
+  if (/[?&](zugang|einladung|passwort)=/.test(req.url)) return; // Einmal-Links nicht speichern
   if (new URL(req.url).origin !== self.location.origin) return;
   e.respondWith(
     fetch(req).then(function (res) {

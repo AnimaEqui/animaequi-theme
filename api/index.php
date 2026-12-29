@@ -157,6 +157,21 @@ try {
     case $methode === 'POST' && $pfad === 'admin/logout':
       abmelden(); antwort(['ok' => true]);
 
+    // Zugang vergessen: schickt Benutzername und Einmal-Link an die in config.php hinterlegte Adresse
+    case $methode === 'POST' && $pfad === 'admin/zugang-vergessen':
+      $r = admin_zugang_mailen();
+      antwort($r, $r['ok'] ? 200 : (['zu_viele' => 429, 'mail' => 502][$r['fehler']] ?? 409));
+
+    // Prüft den Link, bevor das Formular gezeigt wird
+    case $methode === 'GET' && $pfad === 'admin/zugang':
+      $r = admin_link_pruefen(text($_GET['token'] ?? '', 100));
+      antwort($r, $r['ok'] ? 200 : ($r['fehler'] === 'gesperrt' ? 429 : 404));
+
+    case $methode === 'POST' && $pfad === 'admin/zugang':
+      $d = eingabe();
+      $r = admin_zugang_setzen(text($d['token'] ?? '', 100), text($d['benutzer'] ?? '', 100), (string)($d['passwort'] ?? ''));
+      antwort($r, $r['ok'] ? 200 : ($r['fehler'] === 'gesperrt' ? 429 : 422));
+
     case $methode === 'GET' && $pfad === 'admin/status':
       antwort(['ok' => true, 'angemeldet' => ist_admin()]);
 
