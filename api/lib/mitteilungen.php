@@ -1,11 +1,12 @@
 <?php
 // E-Mails und Kalender-Abo (iCalendar)
 
-function mail_senden(string $an, string $betreff, string $text): void {
+// true heißt nur: der Server hat die Mail angenommen
+function mail_senden(string $an, string $betreff, string $text): bool {
   $k = konfig();
-  if (!$an || !$k['absender']) return;
+  if (!$an || !$k['absender']) return false;
   $kopf = "From: AnimaEqui <{$k['absender']}>\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit";
-  @mail($an, '=?UTF-8?B?' . base64_encode($betreff) . '?=', $text, $kopf);
+  return @mail($an, '=?UTF-8?B?' . base64_encode($betreff) . '?=', $text, $kopf);
 }
 
 // E-Mail mit einer Datei im Anhang (Unterlagen für Kunden mit Zustellung "email")

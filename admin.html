@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kalender (Admin) – AnimaEqui</title>
 <meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0d0b09">
 <link rel="manifest" href="admin.webmanifest">
 <meta name="mobile-web-app-capable" content="yes">
@@ -36,7 +37,30 @@
       <p id="login-error" class="error" role="alert" hidden></p>
       <button type="submit" class="btn btn-dark">Anmelden</button>
     </form>
+    <p class="kunde-links" id="vergessen-slot"><button type="button" class="link-btn" id="vergessen-start">Benutzername oder Passwort vergessen?</button></p>
     <p class="app-install-slot" data-app-install hidden></p>
+  </section>
+
+  <!-- Zugang vergessen -->
+  <section id="vergessen-view" class="wrap login-box" aria-labelledby="vergessen-title" hidden>
+    <h1 id="vergessen-title">Zugang vergessen</h1>
+    <p>Du bekommst deinen Benutzernamen und einen Link für ein neues Passwort an die hinterlegte E-Mail-Adresse von AnimaEqui. Termine und Kunden bleiben erhalten.</p>
+    <button type="button" class="btn btn-dark" id="vergessen-senden">E-Mail anfordern</button>
+    <p id="vergessen-note" class="hint" role="status"></p>
+    <p class="hint">Kommt keine E-Mail an? Melde dich in WordPress an und öffne „Einstellungen“, dann „AnimaEqui-Zugang“.</p>
+    <p class="kunde-links"><button type="button" class="link-btn" id="vergessen-zurueck">Zurück zur Anmeldung</button></p>
+  </section>
+
+  <!-- Zugang neu festlegen (Link aus der E-Mail oder aus WordPress) -->
+  <section id="zugang-view" class="wrap login-box" aria-labelledby="zugang-title" hidden>
+    <h1 id="zugang-title">Zugang neu festlegen</h1>
+    <form id="zugang-form" novalidate>
+      <div class="field"><label for="z-user">Benutzername</label><input id="z-user" type="text" autocomplete="username" maxlength="100" required aria-describedby="z-user-hinweis"><p class="hint" id="z-user-hinweis">Du kannst ihn behalten oder ändern.</p></div>
+      <div class="field"><label for="z-pw">Neues Passwort</label><input id="z-pw" type="password" autocomplete="new-password" required aria-describedby="z-hinweis"><p class="hint" id="z-hinweis">Mindestens 12 Zeichen.</p></div>
+      <div class="field"><label for="z-pw2">Passwort wiederholen</label><input id="z-pw2" type="password" autocomplete="new-password" required></div>
+      <p id="zugang-error" class="error" role="alert" hidden></p>
+      <button type="submit" class="btn btn-dark">Speichern und anmelden</button>
+    </form>
   </section>
 
   <!-- Admin -->

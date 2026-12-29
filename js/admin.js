@@ -16,11 +16,12 @@
   // ---------- Login ----------
   var server = API.modus === 'server';
   if (server) { $('demo-badge').hidden = true; $('abo-lokal').hidden = true; $('abo-server').hidden = false; }
-  else { $('user').closest('.field').hidden = true; }
+  else { $('user').closest('.field').hidden = true; $('vergessen-slot').hidden = true; }
 
   function zeige() {
     API.status().then(function (s) {
       var drin = !!s.angemeldet;
+      $('vergessen-view').hidden = $('zugang-view').hidden = true;
       $('login-view').hidden = drin; $('admin-view').hidden = !drin; $('logout').hidden = !drin; $('editor-view').hidden = true;
       if (drin) { alles(); if (server) API.aboUrl().then(function (u) { $('abo-url').value = u || ''; }); }
       else (server ? $('user') : $('pw')).focus();
@@ -34,6 +35,53 @@
       err.hidden = !!r.ok; $('pw').value = ''; zeige();
     });
   });
+
+  // ---------- Zugang vergessen ----------
+  var zugangToken = null;
+  function loginAnsicht(id) {
+    ['login-view', 'vergessen-view', 'zugang-view', 'admin-view', 'editor-view'].forEach(function (v) { $(v).hidden = v !== id; });
+    $('logout').hidden = true;
+  }
+  function zugangFehler(f) {
+    return f === 'gesperrt' ? 'Zu viele Versuche. Bitte 15 Minuten warten.'
+      : f === 'zu_viele' ? 'Es wurde gerade schon eine E-Mail angefordert. Bitte schau ins Postfach und in den Spam-Ordner oder versuch es später noch einmal.'
+      : f === 'mail' ? 'Die E-Mail konnte nicht verschickt werden. Bitte nutze den Weg über WordPress.'
+      : f === 'netz' ? 'Server nicht erreichbar.'
+      : f === 'link_ungueltig' ? 'Dieser Link ist abgelaufen oder wurde schon benutzt. Fordere einfach einen neuen an.'
+      : f === 'benutzer_fehlt' ? 'Bitte gib einen Benutzernamen ein.'
+      : f === 'passwort_kurz' ? 'Das Passwort braucht mindestens 12 Zeichen.'
+      : 'Das hat leider nicht geklappt.';
+  }
+  function zugangLink(token) {
+    zugangToken = token;
+    API.zugangPruefen(token).then(function (r) {
+      if (!r.ok) { loginAnsicht('vergessen-view'); $('vergessen-note').textContent = zugangFehler(r.fehler); return; }
+      $('z-user').value = r.benutzer; loginAnsicht('zugang-view'); $('z-pw').focus();
+    });
+  }
+  $('vergessen-start').addEventListener('click', function () { $('vergessen-note').textContent = ''; loginAnsicht('vergessen-view'); $('vergessen-senden').focus(); });
+  $('vergessen-zurueck').addEventListener('click', function () { loginAnsicht('login-view'); $('user').focus(); });
+  $('vergessen-senden').addEventListener('click', function () {
+    var b = this; b.disabled = true;
+    API.zugangVergessen().then(function (r) {
+      b.disabled = false;
+      $('vergessen-note').textContent = r.ok ? 'Die E-Mail an ' + r.an + ' ist unterwegs. Der Link gilt ' + r.gueltigMinuten + ' Minuten. Schau auch im Spam-Ordner nach.' : zugangFehler(r.fehler);
+    });
+  });
+  $('zugang-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var err = $('zugang-error'), pw = $('z-pw').value, benutzer = $('z-user').value.trim();
+    function fehler(t) { err.textContent = t; err.hidden = false; }
+    if (!benutzer) { fehler(zugangFehler('benutzer_fehlt')); return; }
+    if (pw.length < 12) { fehler(zugangFehler('passwort_kurz')); return; }
+    if (pw !== $('z-pw2').value) { fehler('Die beiden Passwörter stimmen nicht überein.'); return; }
+    API.zugangSetzen(zugangToken, benutzer, pw).then(function (r) {
+      if (!r.ok) { fehler(zugangFehler(r.fehler)); return; }
+      zugangToken = null; $('z-pw').value = $('z-pw2').value = ''; err.hidden = true;
+      zeige();
+    });
+  });
+
   $('logout').addEventListener('click', function () { (server && window.Push ? window.Push.vergessen('admin') : Promise.resolve()).then(API.logout).then(zeige); });
   $('abo-copy').addEventListener('click', function () {
     var u = $('abo-url').value;
@@ -191,5 +239,8 @@
     if (document.visibilityState === 'visible' && !$('admin-view').hidden) alles();
   });
 
-  zeige();
+  // Link „Zugang vergessen“: aus der Adresszeile entfernen, damit er nicht im Verlauf auftaucht
+  var link = new URLSearchParams(location.search).get('zugang');
+  if (link) { history.replaceState(null, '', location.pathname); zugangLink(link); }
+  else zeige();
 })();

@@ -13,6 +13,9 @@
 //    POST   /api/index.php/sonderanfragen           Wunschtermin außerhalb der Arbeitszeiten
 //  Admin (mit Login)
 //    POST   /api/index.php/admin/login
+//    POST   /api/index.php/admin/zugang-vergessen   Benutzername und Link per E-Mail an die hinterlegte Adresse
+//    GET    /api/index.php/admin/zugang?token=…     Link prüfen, liefert den Benutzernamen
+//    POST   /api/index.php/admin/zugang             { token, benutzer, passwort } neu festlegen und anmelden
 //    GET    /api/index.php/admin/eintraege?von=…&bis=…   je Eintrag mit "navigation" (Ziel für die Karten-App)
 //    GET    /api/index.php/admin/naechster          nächster bestätigter Kundentermin mit Navigationsziel
 //    POST   /api/index.php/admin/blocker
@@ -111,6 +114,9 @@
     },
     status: function () { return ok({ angemeldet: istAdmin() }); },
     aboUrl: function () { return ok(null); },
+    zugangVergessen: function () { return ok({ ok: false, fehler: 'vorschau' }); },
+    zugangPruefen: function () { return ok({ ok: false, fehler: 'link_ungueltig' }); },
+    zugangSetzen: function () { return ok({ ok: false, fehler: 'link_ungueltig' }); },
     logout: function () { try { sessionStorage.removeItem('animaequi-admin'); } catch (e) {} window.__adminDemo = false; return ok({ ok: true }); },
 
     eintraege: function (von, bis) {
@@ -213,6 +219,9 @@
 
     login: function (benutzer, passwort) { return rufe('POST', 'admin/login', { benutzer: benutzer, passwort: passwort }); },
     logout: function () { return rufe('POST', 'admin/logout', {}); },
+    zugangVergessen: function () { return rufe('POST', 'admin/zugang-vergessen', {}); },
+    zugangPruefen: function (token) { return rufe('GET', 'admin/zugang?' + q({ token: token })); },
+    zugangSetzen: function (token, benutzer, passwort) { return rufe('POST', 'admin/zugang', { token: token, benutzer: benutzer, passwort: passwort }); },
     status: function () { return Server.bereit().then(function () { return rufe('GET', 'admin/status'); }); },
     eintraege: function (von, bis) { return rufe('GET', 'admin/eintraege?' + q({ von: von, bis: bis })).then(function (r) { return r.eintraege || []; }); },
     naechsterTermin: function () { return rufe('GET', 'admin/naechster').then(function (r) { return r.termin || null; }); },

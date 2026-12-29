@@ -166,6 +166,32 @@ add_action('admin_init', function () {
 });
 
 // ---------------------------------------------------------------------------
+// Einstellungen → AnimaEqui-Zugang: Admin-Zugang neu festlegen, ohne E-Mail.
+// Nur für WordPress-Administratoren. Erzeugt denselben Einmal-Link wie
+// „Zugang vergessen“ (api/lib/auth.php) und leitet direkt dorthin weiter.
+// ---------------------------------------------------------------------------
+add_action('admin_menu', function () {
+  add_options_page('AnimaEqui-Zugang', 'AnimaEqui-Zugang', 'manage_options', 'animaequi-zugang', function () {
+    echo '<div class="wrap"><h1>AnimaEqui-Zugang</h1>';
+    echo '<p>Hier legst du Benutzername und Passwort für den <a href="' . esc_url(home_url('/admin/')) . '">AnimaEqui-Admin</a> neu fest. Termine, Kunden und Unterlagen bleiben erhalten.</p>';
+    echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '"><input type="hidden" name="action" value="animaequi_zugang">';
+    wp_nonce_field('animaequi_zugang');
+    submit_button('Zugang neu festlegen');
+    echo '</form></div>';
+  });
+});
+add_action('admin_post_animaequi_zugang', function () {
+  if (!current_user_can('manage_options')) wp_die('Keine Berechtigung.', '', ['response' => 403]);
+  check_admin_referer('animaequi_zugang');
+  animaequi_datenordner();
+  require_once get_template_directory() . '/api/lib/auth.php';
+  $token = admin_link_erzeugen();
+  // Noch gar kein Zugang angelegt: zur Ersteinrichtung
+  wp_safe_redirect($token === null ? home_url('/api/einrichten') : home_url('/admin/?zugang=' . $token));
+  exit;
+});
+
+// ---------------------------------------------------------------------------
 // Dateien im Hauptverzeichnis: sw.js, manifest.webmanifest, admin.webmanifest, llms.txt
 // Der Server bei Strato beantwortet Adressen mit Dateiendung, die es nicht als
 // Datei gibt, immer mit Status 404, auch wenn WordPress den Inhalt liefert.
@@ -270,7 +296,12 @@ function animaequi_ausliefern(): void {
   // Seiten
   if (array_key_exists($pfad, ANIMAEQUI_SEITEN)) {
     // Kundenbereich bleibt erreichbar, damit Einladungslinks auch während der Aufbau-Phase funktionieren
-    if (!in_array($pfad, ['impressum', 'datenschutz', 'kunde'], true) && !animaequi_vorschau_erlaubt()) animaequi_vorschau_sperre();
+    // Ein gültiger Link „Zugang vergessen“ öffnet den Admin auch auf einem Gerät ohne Vorschau-Passwort
+    if ($pfad === 'admin' && isset($_GET['zugang'])) {
+      require_once get_template_directory() . '/api/lib/auth.php';
+      $zugangslink = is_string($_GET['zugang']) && admin_link_gueltig($_GET['zugang']);
+    }
+    if (empty($zugangslink) && !in_array($pfad, ['impressum', 'datenschutz', 'kunde'], true) && !animaequi_vorschau_erlaubt()) animaequi_vorschau_sperre();
     if (animaequi_vorschau_aktiv()) nocache_headers();
     status_header(200);
     header('Content-Type: text/html; charset=utf-8');

@@ -8,6 +8,12 @@ Website von AnimaEqui (Franziska Koch) mit Terminbuchung, als WordPress-Theme f�
 - Daten (Termine, Admin-Zugang) liegen außerhalb des Themes in `wp-content/animaequi-daten/`
 - Updates: Version in `style.css` erhöhen und pushen; WordPress holt sie über das Plugin Git Updater.
 
+## Admin-Zugang zurücksetzen
+
+- „Benutzername oder Passwort vergessen?“ auf `/admin/`: schickt Benutzername und Einmal-Link (60 Minuten) an `benachrichtigung_an` aus `api/config.php`, höchstens alle 5 Minuten.
+- Ohne E-Mail: WordPress → Einstellungen → AnimaEqui-Zugang (nur WordPress-Administratoren).
+- Beide Wege nutzen `/api/admin/zugang` (`api/lib/auth.php`). Neu gesetzt werden nur Benutzername und Passwort; Termine, Kunden und Kalender-Abo bleiben. Andere Geräte werden abgemeldet.
+
 ## Kundenbereich und Unterlagen
 
 - Bei der Buchung wählt der Kunde „Unterlagen über Kundenzugang“ oder „per E-Mail“ (`unterlagen`: `zugang`/`email`). Die Anfrage legt den Kunden an bzw. verknüpft ihn über die E-Mail-Adresse (`kunde.kundeId` im Eintrag).
