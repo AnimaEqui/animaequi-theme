@@ -1,0 +1,4 @@
+# Rohfassungen nicht direkt ausliefern (functions.php liest sie weiterhin)
+<FilesMatch "\.(html|md|txt|webmanifest)$">
+  Require all denied
+</FilesMatch>

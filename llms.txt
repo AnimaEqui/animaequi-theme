@@ -13,7 +13,7 @@
 - App: Die Website ist als App installierbar (kostenlos, ohne App Store): iPhone über Safari › Teilen › „Zum Home-Bildschirm“, Android über „App installieren“
 - Terminbuchung: online über Postleitzahl, Anfrage wird persönlich bestätigt. Alle Leistungen (Trainingseinheit, Akupressur & Heilströmen, Ist-Stand-Analyse, Trainingsplan) lassen sich kombinieren und gemeinsam buchen; Gesamtpreis und voraussichtliche Termindauer werden automatisch berechnet
 
-## Leistungen und Preise (Stand 21.12.2026)
+## Leistungen und Preise (Stand 01.01.2027)
 
 - Trainingseinheit (Körperarbeit mit Fokus auf die Rumpftragekompetenz, Bodenarbeit, 45 Minuten): 50 €
 - Akupressur & Heilströmen (45 bis 60 Minuten): 30 €

@@ -33,6 +33,11 @@ Website von AnimaEqui (Franziska Koch) mit Terminbuchung, als WordPress-Theme f�
 - Anzeige und Ausfüllen der Felder: `js/felder.js`, gemeinsam für Admin (`js/admin-berichte.js`) und Kundenbereich (`js/kunde-berichte.js`).
 - Alle Aufrufe stehen in `js/kunden-api.js`.
 
+## Adresse und Zugriffsschutz
+
+- `functions.php` leitet http und www dauerhaft auf `https://animaequi.de` um und blendet die WordPress-Benutzernamen in der REST-Schnittstelle für nicht angemeldete Besucher aus.
+- `.htaccess` im Theme sperrt den direkten Aufruf der Rohdateien (`.html`, `.md`, `.txt`, `.webmanifest`).
+
 ## Besuchsstatistik
 
 - `js/statistik.js`: Google Analytics 4, lädt erst nach Zustimmung im Banner. Die Mess-ID steht oben in der Datei (`MESS_ID`); leer = keine Statistik und kein Banner.

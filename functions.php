@@ -245,6 +245,27 @@ function animaequi_root_dateien(): void {
 }
 add_action('init', 'animaequi_root_dateien');
 
+// Eine einzige Adresse: http und www dauerhaft auf https://animaequi.de umleiten.
+// Nur GET/HEAD, damit keine abgeschickten Daten verloren gehen.
+function animaequi_einheitliche_adresse(): void {
+  if (!in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['GET', 'HEAD'], true)) return;
+  $ziel = (array) parse_url(home_url('/'));
+  $host = strtolower((string) ($_SERVER['HTTP_HOST'] ?? ''));
+  $www = $host === 'www.' . ($ziel['host'] ?? '');
+  $ohne_ssl = ($ziel['scheme'] ?? '') === 'https' && !is_ssl();
+  if (!$www && !$ohne_ssl) return;
+  wp_safe_redirect($ziel['scheme'] . '://' . $ziel['host'] . ($_SERVER['REQUEST_URI'] ?? '/'), 301);
+  exit;
+}
+add_action('template_redirect', 'animaequi_einheitliche_adresse', -1);
+
+// WordPress-Benutzernamen nicht öffentlich über die REST-Schnittstelle ausgeben
+add_filter('rest_endpoints', function ($wege) {
+  if (is_user_logged_in()) return $wege;
+  foreach (array_keys($wege) as $weg) if (str_starts_with($weg, '/wp/v2/users')) unset($wege[$weg]);
+  return $wege;
+});
+
 function animaequi_ausliefern(): void {
   $pfad = animaequi_pfad();
 
