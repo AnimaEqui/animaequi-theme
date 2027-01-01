@@ -89,7 +89,7 @@
   // Module eines gespeicherten Eintrags: Hauptleistung + weitere Module (Feld "extras")
   function eintragModule(e) {
     var out = [];
-    [e.leistung].concat(e.extras || []).forEach(function (id) { var l = leistungFinden(id); if (l && out.indexOf(l) < 0) out.push(l); });
+    [e.leistung].concat(e.extras || []).forEach(function (id) { var l = (C.leistungenAlle || C.leistungen).filter(function (x) { return x.id === id; })[0]; if (l && out.indexOf(l) < 0) out.push(l); });
     return out;
   }
   function eintragDauer(e) { return eintragModule(e).reduce(function (s, l) { return s + (l.dauer || 0); }, 0) || 60; }

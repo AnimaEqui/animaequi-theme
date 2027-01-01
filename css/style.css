@@ -431,3 +431,21 @@ fieldset.adresse legend{font-weight:600;margin-bottom:8px;padding:0}
 .bau-spalte .datei-aktionen{grid-column:1/-1}
 .bau-fuss{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;border-top:1px solid var(--line);padding-top:12px}
 @media (max-width:600px){.formular-abschnitt{padding:16px 14px}.formular-abschnitt h3{font-size:21px}.tab-zeile dl{grid-template-columns:1fr;gap:0}.tab-zeile dd{margin-bottom:8px}}
+
+/* ---------- Inhalte aus dem Website-Editor ---------- */
+.hinweis-leiste{background:var(--bronze);color:var(--black);text-align:center;padding:12px 20px}
+.hinweis-leiste p{margin:0 auto;max-width:900px;font-weight:600}
+.eigener{background:var(--cream)}
+.eigener-sand{background:var(--sand)}
+.eigener-dunkel{background:var(--black);color:var(--light)}
+.eigener-dunkel a:not(.btn){color:var(--bronze)}
+.eigener .wrap{display:flex;flex-wrap:wrap;gap:40px 56px;align-items:center;justify-content:center;padding-top:88px;padding-bottom:88px}
+.eigener-text{flex:1 1 360px;min-width:0;max-width:760px}
+.eigener-text h2{margin-bottom:16px}
+.eigener-text h3{font-size:24px;margin:24px 0 8px}
+.eigener-text p{margin:0 0 16px}
+.eigener-text ul,.eigener-text ol{padding-left:1.2em;margin:0 0 16px}
+.eigener-bild{flex:1 1 320px;max-width:480px;min-width:0}
+.eigener-bild img{width:100%;border-radius:20px}
+.eigener-artikel .eigener-bild{max-width:none;margin-top:32px}
+@media (max-width:600px){.eigener .wrap{padding-top:64px;padding-bottom:64px}}

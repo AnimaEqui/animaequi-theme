@@ -37,6 +37,9 @@ Website von AnimaEqui (Franziska Koch) mit Terminbuchung, als WordPress-Theme f�
 
 - `functions.php` leitet http und www dauerhaft auf `https://animaequi.de` um und blendet die WordPress-Benutzernamen in der REST-Schnittstelle für nicht angemeldete Besucher aus.
 - `.htaccess` im Theme sperrt den direkten Aufruf der Rohdateien (`.html`, `.md`, `.txt`, `.webmanifest`).
+- Kopfzeilen (`animaequi_schutz_kopfzeilen`): nur eigene Skripte, kein Einbetten in fremde Seiten, immer https. Fremde Dienste müssen dort erlaubt werden.
+- Anmeldung: Fehlversuche zählen je Rechner und je Konto (`api/lib/auth.php`, `api/lib/kunden.php`). Schreibende API-Aufrufe gehen nur über https.
+- WordPress: nach 10 Fehlversuchen 15 Minuten Sperre, keine Anwendungspasswörter, kein Datei-Editor.
 
 ## SEO und GEO (Regel)
 
@@ -46,6 +49,17 @@ Bei **jeder inhaltlichen Änderung** (Texte, Preise, Leistungen, Kontaktdaten, E
 - `termin.html`: Title und Description.
 - `llms.txt`: Kurzfassung für KI-Assistenten (Leistungen, Preise, Kontakt, Stand-Datum).
 - `robots.txt` und `sitemap.xml` erzeugt `functions.php`; neue Seiten dort in die Sitemap aufnehmen.
+
+## Website-Editor (/editor/)
+
+Eigenes Programm zum Bearbeiten der Website ohne Code, Anmeldung mit dem Admin-Zugang, als App installierbar.
+
+- **Ablage:** Gespeichert werden nur Abweichungen von den HTML-Dateien des Themes, in `wp-content/animaequi-daten/website/` (`live.json`, `entwurf.json`, `versionen/`). Fotos liegen in `wp-content/uploads/animaequi/`. Theme-Updates überschreiben davon nichts.
+- **Marken in den HTML-Dateien** (erklärt in `api/lib/inhalte.php`): `data-e` Text, `data-w` Wert (Preis, Zeiten, Kontakt), `data-bereich` Abschnitt, `data-bild`, `data-faq`, `data-preise`. Sie werden vor der Ausgabe entfernt. Ein einmal vergebener Schlüssel darf sich nicht ändern, sonst geht der bearbeitete Text verloren.
+- **Vor inhaltlichen Änderungen im Code** zuerst unter `/api/website` nachsehen, ob der Text im Editor geändert wurde. Der Editor gewinnt; ist der Ausgangstext neuer, zeigt er einen Hinweis.
+- **SEO und GEO** (Titel, Beschreibung, JSON-LD, `llms.txt`, Sitemap) entstehen beim Veröffentlichen automatisch aus denselben Daten.
+- **Preise:** Jede Buchung merkt sich ihren Preis (Spalte `betraege`). Neue Preise gelten nur für neue Buchungen.
+- **Schnittstelle** für Editor und App: beschrieben in `js/website-api.js`.
 
 ## Web-App (installierbar)
 

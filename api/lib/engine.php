@@ -71,14 +71,16 @@ function auswahl_berechnen(array $ids, array $E): array {
   return ['leistungen' => $liste, 'ids' => array_column($liste, 'id'),
     'dauer' => (int)array_sum(array_column($liste, 'dauer')), 'preis' => array_sum(array_map(fn($l) => $l['preis'] ?? 0, $liste))];
 }
-// Module eines gespeicherten Eintrags: Hauptleistung + weitere Module (Feld "extras").
+// Module eines gespeicherten Eintrags: Hauptleistung + weitere Module (Feld "extras"). Auch Leistungen, die nicht mehr angeboten werden.
 function eintrag_module(array $e, array $E): array {
-  $out = [];
+  $out = []; $E['leistungen'] = $E['leistungenAlle'] ?? $E['leistungen'];
   foreach (array_merge([$e['leistung'] ?? ''], (array)($e['extras'] ?? [])) as $id) if (is_string($id) && ($l = leistung_finden($id, $E))) $out[$l['id']] = $l;
   return array_values($out);
 }
 function eintrag_dauer(array $e, array $E): int { $d = (int)array_sum(array_column(eintrag_module($e, $E), 'dauer')); return $d > 0 ? $d : 60; }
-function eintrag_preis(array $e, array $E): float { return (float)array_sum(array_map(fn($l) => $l['preis'] ?? 0, eintrag_module($e, $E))); }
+// Preise werden bei der Buchung festgehalten (betraege). Spätere Preisänderungen gelten nur für neue Buchungen.
+function eintrag_preis(array $e, array $E): float { return (float)($e['betraege']['leistungen'] ?? eintrag_preis_aktuell($e, $E)); }
+function eintrag_preis_aktuell(array $e, array $E): float { return (float)array_sum(array_map(fn($l) => $l['preis'] ?? 0, eintrag_module($e, $E))); }
 function eintrag_titel(array $e, array $E): string { return implode(' + ', array_column(eintrag_module($e, $E), 'name')) ?: 'Termin'; }
 
 // ---------- Zahlung ----------
@@ -87,16 +89,21 @@ function zahlungsart_finden(string $id, array $E): ?array {
   return null;
 }
 // Gesamtbetrag einer Buchung: Leistungen + Fahrtkosten + Zuschlag der Zahlungsart. Bei PayPal mit Zahlungslink, falls eingerichtet.
-function zahlung_berechnen(float $leistungen, ?string $plz, ?array $za, array $E): array {
-  $fk = $plz ? (fahrtkosten_berechnen($plz, $E)['euro'] ?? 0) : 0;
-  $auf = (float)($za['aufschlag'] ?? 0);
+function zahlung_berechnen(float $leistungen, ?string $plz, ?array $za, array $E, ?array $fest = null): array {
+  $fk = $fest['fahrtkosten'] ?? ($plz ? (fahrtkosten_berechnen($plz, $E)['euro'] ?? 0) : 0);
+  $auf = (float)($fest['aufschlag'] ?? $za['aufschlag'] ?? 0);
   $gesamt = round($leistungen + $fk + $auf, 2);
   $name = preg_replace('/[^A-Za-z0-9]/', '', (string)($E['paypalMe'] ?? ''));
   return ['art' => $za['id'] ?? null, 'name' => $za['name'] ?? null, 'leistungen' => $leistungen, 'fahrtkosten' => $fk, 'aufschlag' => $auf, 'betrag' => $gesamt,
     'paypalUrl' => (($za['id'] ?? '') === 'paypal' && $name !== '') ? 'https://paypal.me/' . $name . '/' . number_format($gesamt, 2, '.', '') . 'EUR' : null];
 }
 function eintrag_zahlung(array $e, array $E): array {
-  return zahlung_berechnen(eintrag_preis($e, $E), $e['plz'] ?? null, zahlungsart_finden((string)($e['zahlungsart'] ?? ''), $E), $E);
+  return zahlung_berechnen(eintrag_preis($e, $E), $e['plz'] ?? null, zahlungsart_finden((string)($e['zahlungsart'] ?? ''), $E), $E, $e['betraege'] ?? null);
+}
+function betraege_berechnen(array $e, array $E): array {
+  unset($e['betraege']);
+  $z = eintrag_zahlung($e, $E);
+  return ['leistungen' => $z['leistungen'], 'fahrtkosten' => $z['fahrtkosten'], 'aufschlag' => $z['aufschlag']];
 }
 
 // Navigation zum Kunden: Absprung in die Karten-App mit der Anfahrtsadresse als Ziel (für Admin-Seite und App).

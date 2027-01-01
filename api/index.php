@@ -23,7 +23,7 @@ function konfig(): array {
   }
   return $k;
 }
-function einstellungen(): array { static $e = null; return $e ??= require __DIR__ . '/einstellungen.php'; }
+function einstellungen(): array { return inhalte_einstellungen(); } // einstellungen.php + Änderungen aus dem Website-Editor
 function antwort(array $daten, int $code = 200): never {
   http_response_code($code);
   echo json_encode($daten, JSON_UNESCAPED_UNICODE);
@@ -51,12 +51,13 @@ function leistung_ausgabe(array $l): array {
   return ['id' => $l['id'], 'name' => $l['name'], 'info' => $l['info'] ?? '', 'dauerMin' => $l['dauer'], 'preis' => $l['preis'] ?? null, 'nurMit' => $l['nurMit'] ?? []];
 }
 
+require_once __DIR__ . '/lib/inhalte.php';
 require __DIR__ . '/lib/db.php';
 require __DIR__ . '/lib/engine.php';
 require __DIR__ . '/lib/auth.php';
 require __DIR__ . '/lib/mitteilungen.php';
 require __DIR__ . '/lib/kunden.php';
-foreach (['formulare', 'berichte', 'pdf', 'berichte_pdf', 'push'] as $lib) require __DIR__ . "/lib/$lib.php";
+foreach (['formulare', 'berichte', 'pdf', 'berichte_pdf', 'push', 'website'] as $lib) require __DIR__ . "/lib/$lib.php";
 
 $methode = $_SERVER['REQUEST_METHOD'];
 $pfad = trim($_SERVER['PATH_INFO'] ?? ($_GET['r'] ?? ''), '/');
@@ -73,7 +74,7 @@ try {
       antwort(['ok' => true, 'einstellungen' => [
         'arbeitszeiten' => (object)$E['arbeitszeiten'], 'freieTage' => $E['freieTage'],
         'vorlaufTage' => $E['vorlaufTage'], 'suchzeitraumTage' => $E['suchzeitraumTage'],
-        'leistungen' => $E['leistungen'], 'extras' => $E['extras'], 'fahrtkosten' => $E['fahrtkosten'],
+        'leistungen' => $E['leistungen'], 'leistungenAlle' => $E['leistungenAlle'], 'extras' => $E['extras'], 'fahrtkosten' => $E['fahrtkosten'],
         'zahlungsarten' => $E['zahlungsarten'], 'paypalDirekt' => ($E['paypalMe'] ?? '') !== '', 'naheKm' => $E['naheKm'] ?? 25,
       ]]);
 
@@ -134,6 +135,7 @@ try {
       // Unterlagen (Trainings-, Fütterungspläne): über den Kundenbereich oder per E-Mail
       $e['kunde']['unterlagen'] = in_array($d['unterlagen'] ?? '', ZUSTELLUNGEN, true) ? $d['unterlagen'] : 'email';
       $e['kunde']['kundeId'] = kunde_aus_buchung($kunde, $e['kunde']['unterlagen']);
+      $e['betraege'] = betraege_berechnen($e, $E);
       eintrag_speichern($e);
       ereignis_merken('anfrage');
       neue_anfrage_melden($e, $E);
@@ -354,8 +356,10 @@ try {
       if ($d) datei_loeschen($d);
       antwort(['ok' => true]);
 
+    // Website-Editor und Inhalte für die App: siehe lib/website.php
     // Formular-Baukasten, Berichte mit Antwort, Fotos und Push: siehe lib/berichte.php
     default:
+      website_routen($methode, $pfad);
       berichte_routen($methode, $pfad);
       antwort(['ok' => false, 'fehler' => 'unbekannt'], 404);
   }
