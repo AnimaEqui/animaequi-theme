@@ -33,6 +33,12 @@ Website von AnimaEqui (Franziska Koch) mit Terminbuchung, als WordPress-Theme f�
 - Anzeige und Ausfüllen der Felder: `js/felder.js`, gemeinsam für Admin (`js/admin-berichte.js`) und Kundenbereich (`js/kunde-berichte.js`).
 - Alle Aufrufe stehen in `js/kunden-api.js`.
 
+## Besuchsstatistik
+
+- `js/statistik.js`: Google Analytics 4, lädt erst nach Zustimmung im Banner. Die Mess-ID steht oben in der Datei (`MESS_ID`); leer = keine Statistik und kein Banner.
+- Nicht in `kunde.html` und `admin.html` einbinden (Einmal-Links, persönliche Daten). Adressen werden ohne Parameter gesendet, nur `utm_…` bleibt erhalten.
+- Änderungen an der Messung immer auch in `datenschutz.html` nachziehen.
+
 ## SEO und GEO (Regel)
 
 Bei **jeder inhaltlichen Änderung** (Texte, Preise, Leistungen, Kontaktdaten, Einsatzgebiet, Tourtage) sofort mitziehen:
