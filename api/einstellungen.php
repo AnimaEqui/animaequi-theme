@@ -53,7 +53,7 @@ return [
   'paypalMe' => '',
 
   // Angaben, die auf der Website, in den strukturierten Daten und in llms.txt an mehreren Stellen stehen
-  'preisstand' => '2026-12-20',
+  'preisstand' => '2027-01-01',
   'tourzeitenText' => 'freitags ab 14 Uhr und samstags bis 16 Uhr',
   'kontakt' => ['telefon' => '08285 9289083', 'email' => 'kontakt@animaequi.de', 'strasse' => 'Kemnater Str. 61', 'plz' => '89349', 'ort' => 'Burtenbach'],
   'orte' => ['Jettingen-Scheppach', 'Burtenbach', 'Günzburg', 'Burgau', 'Leipheim', 'Landkreis Günzburg'],

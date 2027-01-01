@@ -5,6 +5,7 @@
 
 const ADMIN_MIN_PASSWORT = 12;
 const ADMIN_LINK_MINUTEN = 60;
+const ADMIN_MAX_FEHLVERSUCHE = 30; // in 15 Minuten, von allen Rechnern zusammen. „Zugang vergessen“ geht trotzdem.
 const ADMIN_MAIL_PAUSE = 300; // Sekunden zwischen zwei Mails, egal von wem angefordert
 
 // Gespeichert als PHP-Datei, die beim direkten Aufruf sofort abbricht (doppelter Schutz neben .htaccess)
@@ -44,10 +45,11 @@ function ist_admin(): bool {
 function nur_admin(): void { if (!ist_admin()) antwort(['ok' => false, 'fehler' => 'nicht_angemeldet'], 401); }
 
 function anmelden(string $benutzer, string $passwort): array {
-  if (ereignis_zaehlen('login_fehler', 900) >= 5) return ['ok' => false, 'fehler' => 'gesperrt'];
+  $konto = konto_kennung('admin');
+  if (ereignis_zaehlen('login_fehler', 900) >= 5 || ereignis_zaehlen('login_fehler', 900, $konto) >= ADMIN_MAX_FEHLVERSUCHE) return ['ok' => false, 'fehler' => 'gesperrt'];
   $a = admin_daten();
   if (!$a || !hash_equals($a['benutzer'], $benutzer) || !password_verify($passwort, $a['hash'])) {
-    ereignis_merken('login_fehler');
+    ereignis_merken('login_fehler'); ereignis_merken('login_fehler', $konto);
     usleep(400000);
     return ['ok' => false, 'fehler' => 'falsch'];
   }
@@ -118,7 +120,10 @@ function admin_zugang_setzen(string $token, string $benutzer, string $passwort):
   $a['stand'] = bin2hex(random_bytes(8));
   unset($a['link_hash'], $a['link_bis'], $a['mail_zeit']);
   admin_speichern($a);
-  db()->prepare("DELETE FROM ereignisse WHERE art = 'login_fehler' AND ip = ?")->execute([client_ip()]);
+  db()->prepare("DELETE FROM ereignisse WHERE art = 'login_fehler' AND ip IN (?, ?)")->execute([client_ip(), konto_kennung('admin')]);
+  mail_senden(konfig()['benachrichtigung_an'], 'Admin-Zugang wurde geändert',
+    "Hallo,\n\nBenutzername und Passwort für den Admin-Bereich von AnimaEqui wurden gerade neu festgelegt. Andere Geräte sind abgemeldet.\n\n"
+    . "Warst du das nicht? Dann ändere sofort das Passwort dieses E-Mail-Postfachs und lege danach den Admin-Zugang neu fest: " . rtrim(konfig()['website_url'], '/') . "/admin/\n");
   admin_sitzung_beginnen($a);
   return ['ok' => true];
 }

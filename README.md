@@ -33,6 +33,14 @@ Website von AnimaEqui (Franziska Koch) mit Terminbuchung, als WordPress-Theme f�
 - Anzeige und Ausfüllen der Felder: `js/felder.js`, gemeinsam für Admin (`js/admin-berichte.js`) und Kundenbereich (`js/kunde-berichte.js`).
 - Alle Aufrufe stehen in `js/kunden-api.js`.
 
+## Adresse und Zugriffsschutz
+
+- `functions.php` leitet http und www dauerhaft auf `https://animaequi.de` um und blendet die WordPress-Benutzernamen in der REST-Schnittstelle für nicht angemeldete Besucher aus.
+- `.htaccess` im Theme sperrt den direkten Aufruf der Rohdateien (`.html`, `.md`, `.txt`, `.webmanifest`).
+- Kopfzeilen (`animaequi_schutz_kopfzeilen`): nur eigene Skripte, kein Einbetten in fremde Seiten, immer https. Fremde Dienste müssen dort erlaubt werden.
+- Anmeldung: Fehlversuche zählen je Rechner und je Konto (`api/lib/auth.php`, `api/lib/kunden.php`). Schreibende API-Aufrufe gehen nur über https.
+- WordPress: nach 10 Fehlversuchen 15 Minuten Sperre, keine Anwendungspasswörter, kein Datei-Editor.
+
 ## SEO und GEO (Regel)
 
 Bei **jeder inhaltlichen Änderung** (Texte, Preise, Leistungen, Kontaktdaten, Einsatzgebiet, Tourtage) sofort mitziehen:
