@@ -40,7 +40,7 @@ if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
   var ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
   var android = /Android/.test(ua);
   var admin = document.body.classList.contains('admin');
-  var text = admin ? 'Kalender als App installieren' : 'Als App installieren';
+  var text = document.body.getAttribute('data-app-text') || (admin ? 'Kalender als App installieren' : 'Als App installieren');
   var aufforderung = null;
   var knoepfe = [];
 

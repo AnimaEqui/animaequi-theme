@@ -1,0 +1,100 @@
+/* Website-Editor: Programmfenster (.ed-… außen) und Markierungen auf der bearbeiteten Seite (.ed-… innen) */
+body.editor{margin:0;height:100dvh;overflow:hidden;background:var(--sand)}
+.editor .cookie-hinweis:not(.app-hinweis){display:none}
+.ed-anmeldung{height:100%;overflow:auto}
+.ed-anmeldung .login-box{margin:0 auto;padding-left:20px;padding-right:20px}
+.ed-programm{height:100%;display:flex;flex-direction:column}
+.ed-kopf{background:var(--black);color:var(--light);display:flex;align-items:center;gap:12px;padding:10px 16px}
+.ed-kopf select{font:inherit;font-size:16px;padding:8px 12px;border-radius:8px;border:1px solid var(--bronze);background:#1b1713;color:var(--light);min-height:44px;min-width:0;max-width:260px}
+.ed-status{margin:0 0 0 auto;font-size:15px;color:var(--muted);text-align:right;line-height:1.3}
+.ed-status.fehler{color:#f0b9a0}
+.ed-knopf,.ed-geraet button{font:inherit;font-size:16px;min-height:44px;padding:6px 14px;border-radius:8px;border:1px solid var(--border);background:transparent;color:inherit;cursor:pointer;white-space:nowrap}
+.ed-knopf:disabled{opacity:.45;cursor:default}
+.ed-geraet{display:flex}
+.ed-geraet button:first-child{border-radius:8px 0 0 8px}.ed-geraet button:last-child{border-radius:0 8px 8px 0;border-left:0}
+.ed-kopf [aria-pressed="true"]{background:var(--light);color:var(--black);border-color:var(--light)}
+.ed-kopf .btn{min-height:44px;white-space:nowrap}
+.ed-menue,.ed-format{display:flex;gap:4px;padding:6px 12px;overflow-x:auto;flex:0 0 auto;background:var(--cream);border-bottom:1px solid var(--line)}
+.ed-menue button,.ed-format button,.ed-format select{font:inherit;font-size:16px;min-height:44px;padding:4px 14px;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--text);cursor:pointer;white-space:nowrap;flex:0 0 auto}
+.ed-menue button:hover,.ed-format button:hover{background:var(--sand)}
+.ed-menue button[aria-expanded="true"]{background:var(--black);color:var(--light)}
+.ed-format{background:#fff}
+.ed-format button,.ed-format select{border-color:var(--line)}
+.ed-veraltet{background:#f3e3c8;color:#5d390a;padding:10px 16px;font-size:16px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+.ed-veraltet p{margin:0;flex:1 1 300px}
+.ed-flaeche{flex:1;min-height:0;display:flex}
+.ed-buehne{flex:1;min-width:0;display:flex;justify-content:center;background:var(--sand-dark)}
+.ed-buehne iframe{border:0;width:100%;height:100%;background:var(--sand)}
+.ed-buehne.schmal{padding:16px 0}
+.ed-buehne.schmal iframe{width:390px;max-width:100%;border-radius:20px;box-shadow:0 8px 32px rgba(0,0,0,.25)}
+.ed-panel{width:420px;flex:0 0 auto;overflow:auto;background:var(--cream);border-left:1px solid var(--line);padding:20px}
+.ed-panel-kopf{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.ed-panel h2{font-size:28px}.ed-panel h2:focus{outline:none}
+.ed-panel h3{font-size:21px;margin:24px 0 10px}
+.ed-panel p{margin:0 0 12px}
+.ed-panel .field{margin-bottom:12px}
+.ed-reihe{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.ed-karte{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.ed-karte.aus{opacity:.65}
+.ed-karte .check{min-height:40px;line-height:1.3}
+.ed-karte ul{margin:6px 0 10px;padding-left:1.2em;font-size:16px;overflow-wrap:anywhere}
+.ed-zeile{display:flex;flex-wrap:wrap;gap:8px}
+.ed-tag{display:grid;grid-template-columns:minmax(120px,1fr) 1fr 1fr;gap:8px;align-items:center;margin-bottom:6px}
+.ed-tag input[type=time]{font:inherit;padding:8px;border:1px solid var(--border);border-radius:8px;min-width:0;width:100%;background:#fff}
+.ed-google{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;font-family:Arial,sans-serif;line-height:1.4;overflow-wrap:anywhere}
+.ed-google .a{font-size:13px;color:#3c4043}.ed-google .t{font-size:19px;color:#1a0dab}.ed-google .b{font-size:14px;color:#4d5156}
+.ed-zahl{font-size:15px;color:var(--brown)}.ed-zahl.ok{color:#2f5230}.ed-zahl.schlecht{color:#8a3b12}
+.ed-panel .error,.ed-dialog .error{padding:10px 14px;margin:0 0 12px;font-size:16px}
+.ed-dialog form,.ed-dialog .ed-inhalt{padding:28px;display:flex;flex-direction:column;gap:16px}
+.ed-dialog{max-height:calc(100dvh - 32px);overflow:auto}
+.ed-dialog ul{margin:0;padding-left:1.2em;overflow-wrap:anywhere}
+.ed-dialog .ed-warnung{background:#f3e3c8;color:#5d390a;border-radius:12px;padding:12px 16px}
+.ed-dialog textarea{font:inherit;font-size:15px;width:100%;min-height:160px;padding:12px;border:1px solid var(--border);border-radius:8px;box-sizing:border-box}
+.ed-wahl{display:grid;gap:10px}
+.ed-wahl button{text-align:left;font:inherit;padding:14px 16px;border:1px solid var(--border);border-radius:12px;background:#fff;cursor:pointer;color:var(--text)}
+.ed-wahl button strong{display:block}
+@media (max-width:1100px){.ed-geraet{display:none}}
+@media (max-width:800px){
+  .ed-kopf{flex-wrap:wrap;gap:8px;padding:8px 10px}
+  .ed-kopf select{flex:1 1 130px;max-width:none}
+  .ed-kopf .btn{order:1}
+  #rueck,#vorschau{order:2}
+  .ed-status{order:3;flex:1 1 0;min-width:0;text-align:left;font-size:14px;margin:0}
+  .ed-kopf .ed-knopf{padding:6px 10px}
+  .ed-kopf .btn{padding:8px 12px}
+  .ed-flaeche{position:relative}
+  .ed-panel{position:absolute;inset:0;width:auto;border:0;z-index:5}
+}
+
+/* ---------- Auf der bearbeiteten Seite ---------- */
+.ed-doc .site-header{position:static}
+.ed-doc [data-e],.ed-doc .ed-f,.ed-doc .ed-a{outline:1px dashed rgba(184,148,112,.75);outline-offset:4px;border-radius:2px;cursor:text;min-width:40px}
+.ed-doc [data-e]:hover,.ed-doc .ed-f:hover,.ed-doc .ed-a:hover{outline:2px solid #b89470}
+.ed-doc [data-e]:focus,.ed-doc .ed-f:focus,.ed-doc .ed-a:focus{outline:3px solid #2f6fb5}
+.ed-doc .ed-leer::before{content:"Leer, wird nicht angezeigt";opacity:.6;font-style:italic;font-size:16px}
+.ed-doc .ed-wert{background:rgba(184,148,112,.28);border-radius:4px;padding:0 3px;cursor:pointer;box-shadow:0 1px 0 #b89470}
+.ed-doc .ed-wert a{pointer-events:none;color:inherit}
+.ed-doc [data-bereich]{position:relative}
+.ed-doc [data-aus] > *:not(.ed-leiste){opacity:.3}
+.ed-doc .artikel [data-bereich]{border-top:1px dashed #b89470;margin-top:24px}
+.ed-doc .artikel [data-bereich] h2{margin-top:12px}
+.ed-leiste{position:absolute;top:8px;left:8px;right:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:flex-end;z-index:20;font:600 15px/1.2 'Source Sans 3',system-ui,sans-serif;flex:none!important}
+.ed-leiste span{margin-right:auto;background:#fbf7f0;color:#2a2119;padding:8px 12px;border-radius:8px;border:1px solid #ddceb8}
+.ed-leiste button,.ed-mini,.ed-foto{font:600 15px/1.2 'Source Sans 3',system-ui,sans-serif;min-height:40px;padding:8px 12px;border-radius:8px;border:1px solid #8a7458;background:#fbf7f0;color:#2a2119;cursor:pointer}
+.ed-leiste button:hover,.ed-mini:hover,.ed-foto:hover{background:#efe6d8}
+/* --leiste: Höhe der Knopfleiste, misst js/editor.js */
+.ed-doc [data-bereich]{padding-top:calc(var(--leiste,40px) + 24px)}
+.ed-doc [data-bereich] .section{padding-top:24px}
+.ed-doc .preview-badge{display:none}
+.ed-doc [data-bild]{position:relative;min-height:180px}
+.ed-doc .eigener-bild:not(:has(img)){background:#dccbb2;border-radius:20px;min-height:260px}
+.ed-fotoleiste{position:absolute;left:0;right:0;bottom:16px;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;padding:0 12px}
+.ed-doc .photo:has(img) .ed-fotoleiste,.ed-doc .photo .ed-fotoleiste{bottom:32px}
+.ed-doc [data-preise]{outline:1px dashed rgba(107,78,53,.8);outline-offset:6px;cursor:pointer}
+.ed-doc [data-preise]:hover{outline:2px solid #6b4e35}
+.ed-frage{border-bottom:1px solid #ddceb8;padding:18px 0}
+.ed-doc .ed-frage .ed-f{font-size:22px;line-height:1.3;margin-bottom:14px}
+.ed-doc .ed-frage .ed-a{margin:0 0 14px;max-width:70ch}
+.ed-frage div{display:flex;flex-wrap:wrap;gap:6px}
+.ed-doc .steps-section .ed-wert,.ed-doc .hero .ed-wert{color:inherit}
+@media (max-width:600px){.ed-leiste{justify-content:flex-start}.ed-leiste span{flex-basis:100%}.ed-leiste button{padding:8px 10px}}
