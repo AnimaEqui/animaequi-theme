@@ -294,9 +294,6 @@ fieldset.adresse legend{font-weight:600;margin-bottom:8px;padding:0}
 .cookie-hinweis a{color:var(--bronze)}
 .cookie-hinweis .btn{flex:0 0 auto}
 @media (max-width:600px){.cookie-hinweis{left:8px;right:8px;bottom:8px;gap:10px;padding:10px 14px;font-size:14px;line-height:1.4;flex-wrap:nowrap}.cookie-hinweis p{flex:1 1 0}.cookie-hinweis .btn{padding:8px 14px;font-size:14px}}
-.cookie-knoepfe{display:flex;gap:12px;flex:1 1 260px}
-.cookie-knoepfe .btn{flex:1 1 0}
-@media (max-width:600px){.cookie-frage{flex-direction:column;align-items:stretch}.cookie-frage .cookie-knoepfe{flex:0 0 auto}}
 
 /* Seite im Aufbau (Vorschau-Schutz) */
 .aufbau-seite{min-height:100vh;display:flex;flex-direction:column;background:var(--black);color:var(--light)}

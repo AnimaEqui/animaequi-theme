@@ -221,7 +221,7 @@ function animaequi_root_inhalte(): array {
     $inhalte[$datei] = ['application/manifest+json; charset=utf-8', json_encode($m, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT)];
   }
   $dateien = [home_url('/'), home_url('/biotensegrales-training/'), home_url('/termin/'), home_url('/admin/'), home_url('/kunde/'), home_url('/impressum/'), home_url('/datenschutz/')];
-  foreach (['css/style.css', 'js/main.js', 'js/statistik.js', 'js/plz-daten.js', 'js/buchung-config.js', 'js/termin-engine.js', 'js/termin-api.js',
+  foreach (['css/style.css', 'js/main.js', 'js/plz-daten.js', 'js/buchung-config.js', 'js/termin-engine.js', 'js/termin-api.js',
     'js/termin.js', 'js/admin.js', 'js/kunden-api.js', 'js/felder.js', 'js/push.js', 'js/kunde-berichte.js', 'js/kunde.js', 'js/admin-kunden.js', 'js/admin-berichte.js', 'assets/img/formulare/pferd-links.jpg', 'assets/img/formulare/pferd-rechts.jpg', 'assets/img/logo.png', 'assets/img/icon-192.png', 'assets/img/apple-touch-icon-180.png', 'assets/fonts/lora-normal-500.woff2',
     'assets/fonts/lora-italic-500.woff2', 'assets/fonts/sourcesans3-normal-400.woff2'] as $d) $dateien[] = $t . '/' . $d;
   $js = (string) @file_get_contents(get_template_directory() . '/sw.js');
@@ -260,7 +260,7 @@ function animaequi_einheitliche_adresse(): void {
 add_action('template_redirect', 'animaequi_einheitliche_adresse', -1);
 
 // Schutz im Browser: nur eigene Skripte, kein Einbetten in fremde Seiten, immer verschlüsselt.
-// Google Analytics (js/statistik.js) ist nur auf den öffentlichen Seiten erlaubt, nie im Kundenbereich oder Admin.
+// Kommt ein fremder Dienst dazu (z. B. Google Analytics), muss er hier erlaubt werden, nie im Kundenbereich oder Admin.
 function animaequi_schutz_kopfzeilen(string $pfad): void {
   if (is_ssl()) header('Strict-Transport-Security: max-age=31536000');
   header('X-Content-Type-Options: nosniff');
@@ -268,10 +268,8 @@ function animaequi_schutz_kopfzeilen(string $pfad): void {
   header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
   if ($pfad === 'api' || str_starts_with($pfad, 'api/')) { header("Content-Security-Policy: frame-ancestors 'self'"); header('Referrer-Policy: no-referrer'); return; }
   $oeffentlich = in_array($pfad, ['', 'termin', 'biotensegrales-training', 'impressum', 'datenschutz'], true);
-  $tag = $oeffentlich ? ' https://www.googletagmanager.com' : '';
-  $ga = $oeffentlich ? ' https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com' : '';
   header('Referrer-Policy: ' . ($oeffentlich ? 'strict-origin-when-cross-origin' : 'no-referrer'));
-  header("Content-Security-Policy: default-src 'self'; script-src 'self'$tag; connect-src 'self'$ga; img-src 'self' data: blob:$ga; "
+  header("Content-Security-Policy: default-src 'self'; script-src 'self'; connect-src 'self'; img-src 'self' data: blob:; "
     . "style-src 'self' 'unsafe-inline'; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'");
 }
 
