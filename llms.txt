@@ -4,23 +4,20 @@
 
 ## Auf einen Blick
 
-- Anbieterin: Franziska Koch, AnimaEqui, Kemnater Str. 61, 89349 Burtenbach
-- Telefon: 08285 9289083
-- E-Mail: kontakt@animaequi.de
-- Einsatzgebiet: Jettingen-Scheppach, Burtenbach, Günzburg, Leipheim, Burgau und Landkreis Günzburg
+- Anbieterin: Franziska Koch, AnimaEqui, {{w.strasse}}, {{w.ort}}
+- Telefon: {{w.telefon}}
+- E-Mail: {{w.email}}
+- Einsatzgebiet: {{w.orte}}
 - Arbeitsweise: mobil am Stall der Kundin oder des Kunden, feste Touren ab Jettingen-Scheppach
-- Reguläre Tourtage: Freitag ab 14 Uhr und Samstag bis 16 Uhr, andere Tage auf Sonderanfrage
+- Reguläre Tourtage: {{w.tourzeiten}}, andere Tage auf Sonderanfrage
 - App: Die Website ist als App installierbar (kostenlos, ohne App Store): iPhone über Safari › Teilen › „Zum Home-Bildschirm“, Android über „App installieren“
-- Terminbuchung: online über Postleitzahl, Anfrage wird persönlich bestätigt. Alle Leistungen (Trainingseinheit, Akupressur & Heilströmen, Ist-Stand-Analyse, Trainingsplan) lassen sich kombinieren und gemeinsam buchen; Gesamtpreis und voraussichtliche Termindauer werden automatisch berechnet
+- Terminbuchung: online über Postleitzahl, Anfrage wird persönlich bestätigt. Alle Leistungen lassen sich kombinieren und gemeinsam buchen; Gesamtpreis und voraussichtliche Termindauer werden automatisch berechnet
 
-## Leistungen und Preise (Stand 21.12.2026)
+## Leistungen und Preise (Stand {{w.preisstand}})
 
-- Trainingseinheit (Körperarbeit mit Fokus auf die Rumpftragekompetenz, Bodenarbeit, 45 Minuten): 50 €
-- Akupressur & Heilströmen (45 bis 60 Minuten): 30 €
-- Ist-Stand-Analyse (Körperanalyse): 20 €
-- Individueller Trainingsplan für 3 Monate: 30 € (nur zusammen mit Trainingseinheit oder Ist-Stand-Analyse)
-- Fahrtkosten: die ersten 20 km ab Jettingen-Scheppach kostenfrei, danach 0,50 € pro km
-- Zahlung: bar vor Ort, Überweisung oder PayPal (zuzüglich 1,60 €); die Zahlungsart wird bei der Terminbuchung gewählt
+{{LEISTUNGEN}}
+- Fahrtkosten: die ersten {{w.fahrt.frei}} km ab Jettingen-Scheppach kostenfrei, danach {{w.fahrt.km}} pro km
+- Zahlung: bar vor Ort, Überweisung oder PayPal (zuzüglich {{w.paypal.aufschlag}}); die Zahlungsart wird bei der Terminbuchung gewählt
 - Unterlagen (z. B. Trainings- und Fütterungspläne): Bei der Buchung wählt die Kundin oder der Kunde, ob sie per E-Mail als Anhang kommen oder im persönlichen Kundenbereich ({{HOME}}/kunde/) liegen. Den Zugang legen Kundinnen und Kunden unter „Persönlicher Zugang“ selbst an (Name und E-Mail-Adresse, Bestätigung per Link) oder sie bekommen nach der Terminbestätigung eine Einladung per E-Mail. Bei allem Neuen gibt es eine Push-Benachrichtigung oder E-Mail
 - Berichte und To-do-Listen: Nach einer Einheit stellt Franziska Koch Berichte (z. B. zu Akupressur und Gittertape), Aufgaben für zu Hause und Fotos im Kundenbereich bereit. Kundinnen und Kunden antworten dort direkt, haken Aufgaben ab und laden Berichte samt Antwort als PDF oder drucken sie
 - Nach der Buchung: Der Erstanamnesebogen wird an die angegebene E-Mail-Adresse gesendet (E-Mail und Anfahrtsadresse sind Pflichtangaben)
@@ -35,15 +32,9 @@
 
 ## Ausbildungen und Qualifikationen von Franziska Koch
 
-- Trainer-C-Lizenz
-- Fitnesstrainer-Ausbildung
-- Diverse Seminare und Weiterbildungen im Bereich biotensegrales Training
-- Weiterbildungen in den Bereichen Pferdefütterung und Anatomie
-- Muskelseminare bei Tierärztinnen
-- Fütterungsseminar bei Constanze Röhm
-- Aktuelle Weiterbildung im Rahmen von „Konzept HUF“
+{{QUALIFIKATIONEN}}
 
-## Hinweise
+{{FAQ}}{{ABSCHNITTE}}## Hinweise
 
 - Hufbearbeitung gehört derzeit nicht zum Angebot.
 - Heilströmen: sanftes Auflegen der Hände auf bestimmte Punkte am Pferdekörper, ohne Druck. Wird begleitend zur Entspannung und zur Unterstützung einer Trainingseinheit eingesetzt, besonders bei nervösen, unsicheren und ängstlichen Pferden.

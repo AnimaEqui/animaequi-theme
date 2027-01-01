@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Website-Editor – AnimaEqui</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0d0b09">
+<link rel="manifest" href="editor.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Website-Editor">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="icon" type="image/png" href="assets/img/apple-touch-icon.png">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/img/apple-touch-icon-180.png">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/editor.css">
+</head>
+<body class="admin editor" data-app-text="Editor als Programm installieren">
+<main id="anmeldung" class="ed-anmeldung" hidden>
+  <div class="login-box">
+    <h1>Website-Editor</h1>
+    <p>Melde dich mit deinem AnimaEqui-Admin-Zugang an.</p>
+    <form id="login-form" novalidate>
+      <div class="field"><label for="user">Benutzername</label><input id="user" type="text" autocomplete="username" autocapitalize="none"></div>
+      <div class="field"><label for="pw">Passwort</label><input id="pw" type="password" autocomplete="current-password"></div>
+      <p id="login-error" class="error" role="alert" hidden></p>
+      <button type="submit" class="btn btn-dark">Anmelden</button>
+    </form>
+    <p class="kunde-links"><a href="admin.html">Zugang vergessen? Zum Admin-Bereich</a></p>
+    <p class="app-install-slot" data-app-install hidden></p>
+  </div>
+</main>
+
+<div id="programm" class="ed-programm" hidden>
+  <header class="ed-kopf">
+    <label class="sr-only" for="seite">Seite</label>
+    <select id="seite"></select>
+    <div class="ed-geraet" role="group" aria-label="Ansicht">
+      <button type="button" id="breit" aria-pressed="true">Computer</button>
+      <button type="button" id="handy" aria-pressed="false">Handy</button>
+    </div>
+    <p id="status" class="ed-status" role="status"></p>
+    <button type="button" class="ed-knopf" id="rueck" disabled>Rückgängig</button>
+    <button type="button" class="ed-knopf" id="vorschau" aria-pressed="false">Vorschau</button>
+    <button type="button" class="btn btn-fill btn-sm" id="live">Veröffentlichen</button>
+  </header>
+  <nav class="ed-menue" aria-label="Einstellungen">
+    <button type="button" data-panel="preise">Preise</button>
+    <button type="button" data-panel="zeiten">Zeiten</button>
+    <button type="button" data-panel="kontakt">Kontakt</button>
+    <button type="button" data-panel="hinweis">Hinweis</button>
+    <button type="button" data-panel="google">Google &amp; KI</button>
+    <button type="button" data-panel="verlauf">Verlauf</button>
+    <button type="button" id="hilfe">Hilfe</button>
+  </nav>
+  <div class="ed-format" id="format" role="toolbar" aria-label="Text gestalten" hidden>
+    <button type="button" data-tu="bold"><strong>Fett</strong></button>
+    <button type="button" data-tu="italic"><em>Kursiv</em></button>
+    <button type="button" data-tu="link" data-nur="absatz liste block">Link</button>
+    <button type="button" data-tu="h3" data-nur="block">Überschrift</button>
+    <button type="button" data-tu="p" data-nur="block">Normaler Text</button>
+    <button type="button" data-tu="insertUnorderedList" data-nur="block">Liste</button>
+    <label class="sr-only" for="wert">Preis oder Angabe einfügen</label>
+    <select id="wert"><option value="">Preis oder Angabe einfügen</option></select>
+    <button type="button" data-tu="original" id="original">Ausgangstext</button>
+  </div>
+  <div id="veraltet" class="ed-veraltet" hidden></div>
+  <div class="ed-flaeche">
+    <div class="ed-buehne" id="buehne"><iframe id="blatt" title="Website bearbeiten"></iframe></div>
+    <aside id="panel" class="ed-panel" aria-labelledby="panel-titel" hidden>
+      <div class="ed-panel-kopf"><h2 id="panel-titel" tabindex="-1"></h2><button type="button" class="ed-knopf" id="panel-zu">Schließen</button></div>
+      <div id="panel-inhalt"></div>
+    </aside>
+  </div>
+</div>
+
+<dialog id="dialog" class="plz-dialog ed-dialog" aria-labelledby="dialog-titel"></dialog>
+<input type="file" id="bildwahl" accept="image/jpeg,image/png,image/webp" hidden>
+
+<script src="js/main.js"></script>
+<script src="js/website-api.js"></script>
+<script src="js/editor.js"></script>
+</body>
+</html>

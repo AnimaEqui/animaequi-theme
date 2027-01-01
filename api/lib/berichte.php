@@ -195,6 +195,20 @@ function foto_sichtbar(array $f, string $kundeId): bool {
 
 // Hochgeladenes Bild prüfen, drehen, verkleinern und als JPEG speichern. Aufnahmeort und Kameradaten fallen dabei weg.
 function foto_hochladen(string $kundeId, array $upload, string $titel, string $von): array {
+  $bild = bild_einlesen($upload);
+  if (is_array($bild)) return $bild;
+  $ablage = bin2hex(random_bytes(16)) . '.bin';
+  $gross = foto_verkleinern($bild, FOTO_MAX_KANTE); $klein = foto_verkleinern($bild, FOTO_KLEIN_KANTE);
+  $pfad = dateien_ordner() . '/' . $ablage;
+  if (!imagejpeg($gross, $pfad, 82) || !imagejpeg($klein, $pfad . '.klein', 78)) { @unlink($pfad); return ['fehler' => 'speichern']; }
+  @chmod($pfad, 0600); @chmod($pfad . '.klein', 0600);
+  $f = ['id' => 'f' . bin2hex(random_bytes(8)), 'kunde_id' => $kundeId, 'von' => $von, 'titel' => $titel, 'ablage' => $ablage,
+    'breite' => imagesx($gross), 'hoehe' => imagesy($gross), 'groesse' => (int)filesize($pfad), 'erstellt' => jetzt_iso()];
+  berichte_db()->prepare('INSERT INTO fotos (id, kunde_id, von, titel, ablage, breite, hoehe, groesse, erstellt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')->execute(array_values($f));
+  return foto_laden($f['id']);
+}
+// Hochgeladenes Bild prüfen und richtig drehen, auch für Fotos im Website-Editor
+function bild_einlesen(array $upload): GdImage|array {
   if (($upload['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
     return ['fehler' => in_array($upload['error'] ?? 0, [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true) ? 'zu_gross' : 'upload'];
   }
@@ -215,15 +229,7 @@ function foto_hochladen(string $kundeId, array $upload, string $titel, string $v
     $grad = [3 => 180, 6 => -90, 8 => 90][$lage] ?? 0;
     if ($grad) $bild = imagerotate($bild, $grad, 0);
   }
-  $ablage = bin2hex(random_bytes(16)) . '.bin';
-  $gross = foto_verkleinern($bild, FOTO_MAX_KANTE); $klein = foto_verkleinern($bild, FOTO_KLEIN_KANTE);
-  $pfad = dateien_ordner() . '/' . $ablage;
-  if (!imagejpeg($gross, $pfad, 82) || !imagejpeg($klein, $pfad . '.klein', 78)) { @unlink($pfad); return ['fehler' => 'speichern']; }
-  @chmod($pfad, 0600); @chmod($pfad . '.klein', 0600);
-  $f = ['id' => 'f' . bin2hex(random_bytes(8)), 'kunde_id' => $kundeId, 'von' => $von, 'titel' => $titel, 'ablage' => $ablage,
-    'breite' => imagesx($gross), 'hoehe' => imagesy($gross), 'groesse' => (int)filesize($pfad), 'erstellt' => jetzt_iso()];
-  berichte_db()->prepare('INSERT INTO fotos (id, kunde_id, von, titel, ablage, breite, hoehe, groesse, erstellt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')->execute(array_values($f));
-  return foto_laden($f['id']);
+  return $bild;
 }
 function foto_verkleinern(GdImage $b, int $kante): GdImage {
   $w = imagesx($b); $h = imagesy($b); $f = min(1, $kante / max($w, $h));
