@@ -250,11 +250,10 @@ function passwort_link_senden(array $k): void {
 // Neue Unterlage an den Kunden: je nach Wahl als E-Mail-Anhang oder als Hinweis auf den Kundenbereich.
 // Gibt zurück, wie zugestellt wurde: "email" (Anhang), "push" oder "hinweis" (E-Mail mit Link).
 function neue_datei_zustellen(array $k, array $d): string {
-  $pfad = dateien_ordner() . '/' . $d['ablage'];
-  if (($k['zustellung'] ?? 'zugang') === 'email' && $d['groesse'] <= MAIL_ANHANG_MAX_MB * 1024 * 1024) {
+  if (($k['zustellung'] ?? 'zugang') === 'email' && $d['groesse'] <= MAIL_ANHANG_MAX_MB * 1024 * 1024 && ($inhalt = tresor_lesen($d['ablage'])) !== null) {
     mail_mit_anhang($k['email'], 'Neue Unterlage von AnimaEqui: ' . $d['titel'],
       "Hallo {$k['name']},\n\nim Anhang findest du: {$d['titel']}\n\nViele Grüße\nFranziska Koch, AnimaEqui\n",
-      $pfad, $d['dateiname'], DATEI_TYPEN[$d['endung']]);
+      $inhalt, $d['dateiname'], DATEI_TYPEN[$d['endung']]);
     return 'email';
   }
   return kunde_benachrichtigen($k, 'Neue Unterlage im Kundenbereich', 'Im Kundenbereich liegt eine neue Unterlage für dich: ' . $d['titel'], '/kunde/');
@@ -378,8 +377,8 @@ function datei_hochladen(array $k, array $upload, string $titel): array {
   $kopf = (string)file_get_contents($upload['tmp_name'], false, null, 0, 512);
   if (preg_match('/<\s*(html|script|svg|\?php)/i', $kopf)) return ['fehler' => 'dateiart'];
   $ablage = bin2hex(random_bytes(16)) . '.bin';
-  if (!move_uploaded_file($upload['tmp_name'], dateien_ordner() . '/' . $ablage)) return ['fehler' => 'speichern'];
-  @chmod(dateien_ordner() . '/' . $ablage, 0600);
+  tresor_speicher();
+  if (!tresor_schreiben($ablage, (string)file_get_contents($upload['tmp_name']))) return ['fehler' => 'speichern'];
   $d = ['id' => 'd' . bin2hex(random_bytes(8)), 'kunde_id' => $k['id'],
     'titel' => $titel !== '' ? $titel : mb_substr(pathinfo($name, PATHINFO_FILENAME), 0, 150),
     'dateiname' => mb_substr($name, 0, 200), 'endung' => $endung, 'groesse' => (int)$upload['size'], 'ablage' => $ablage, 'erstellt' => jetzt_iso()];
@@ -395,16 +394,16 @@ function datei_loeschen(array $d): void {
 
 // Datei an den Browser oder die App schicken. Beendet die Anfrage.
 function datei_senden(array $d, bool $anzeigen): never {
-  $pfad = dateien_ordner() . '/' . $d['ablage'];
-  if (!is_file($pfad)) antwort(['ok' => false, 'fehler' => 'nicht_gefunden'], 404);
+  $inhalt = tresor_lesen($d['ablage']);
+  if ($inhalt === null) antwort(['ok' => false, 'fehler' => 'nicht_gefunden'], 404);
   $inline = $anzeigen && in_array($d['endung'], DATEI_ANZEIGEN, true);
   $ascii = preg_replace('/[^A-Za-z0-9._ -]/', '_', $d['dateiname']);
   header_remove('Content-Type');
   header('Content-Type: ' . DATEI_TYPEN[$d['endung']]);
-  header('Content-Length: ' . filesize($pfad));
+  header('Content-Length: ' . strlen($inhalt));
   header('Content-Disposition: ' . ($inline ? 'inline' : 'attachment') . '; filename="' . $ascii . '"; filename*=UTF-8\'\'' . rawurlencode($d['dateiname']));
   header('Cache-Control: private, no-store');
   header('X-Content-Type-Options: nosniff');
-  readfile($pfad);
+  echo $inhalt;
   exit;
 }

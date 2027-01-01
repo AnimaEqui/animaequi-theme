@@ -182,7 +182,7 @@ class BerichtPdf {
       $this->platz($h + ($text ? 20 : 8));
       foreach ($reihe as $i => $f) {
         $x = self::RAND + $i * ($b + 14);
-        $this->p->bild(dateien_ordner() . '/' . $f['ablage'], $x, $this->y, ...$masse[$i]);
+        $this->p->bild($f['ablage'], $x, $this->y, $masse[$i][0], $masse[$i][1], fn() => tresor_lesen($f['ablage']));
         if (!empty($f['titel'])) $this->p->text($x, $this->y + $h + 12, $this->p->umbruch($f['titel'], 'sans', 9, $b)[0], 'sans', 9, self::BRAUN, true);
       }
       $this->y += $h + ($text ? 20 : 10);
