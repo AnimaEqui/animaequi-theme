@@ -23,6 +23,7 @@ const KUNDE_SITZUNG_TAGE = 30;
 const KUNDE_EINLADUNG_TAGE = 14;
 const KUNDE_RESET_MINUTEN = 120;
 const KUNDE_MIN_PASSWORT = 10;
+const KUNDE_MAX_FEHLVERSUCHE = 20; // pro Konto in 15 Minuten, von allen Rechnern zusammen. „Passwort vergessen“ geht trotzdem.
 const DATEI_MAX_MB = 20;
 const MAIL_ANHANG_MAX_MB = 10; // größere Dateien gehen per E-Mail als Link zum Kundenbereich
 const ZUSTELLUNGEN = ['zugang', 'email'];
@@ -160,6 +161,11 @@ function einladung_nach_bestaetigung(array $e): void {
 }
 
 function kunde_aendern(string $id, array $f): void {
+  // Neue E-Mail-Adresse: Links an die alte Adresse und offene Anmeldungen gelten nicht mehr
+  if ((kunde_laden($id)['email'] ?? '') !== $f['email']) {
+    kunden_db()->prepare('UPDATE kunden SET token_hash = NULL, token_art = NULL, token_bis = NULL WHERE id = ?')->execute([$id]);
+    kunden_db()->prepare('DELETE FROM kunden_sitzungen WHERE kunde_id = ?')->execute([$id]);
+  }
   kunden_db()->prepare('UPDATE kunden SET name = ?, email = ?, pferd = ?, notiz = ?, zustellung = ? WHERE id = ?')
     ->execute([$f['name'], $f['email'], $f['pferd'], $f['notiz'], $f['zustellung'], $id]);
 }
@@ -293,12 +299,14 @@ function nur_kunde(): array {
 }
 
 function kunde_anmelden(string $email, string $passwort): array {
-  if (ereignis_zaehlen('kunde_login', 900) >= 8) return ['ok' => false, 'fehler' => 'gesperrt'];
+  $konto = konto_kennung($email);
+  if (ereignis_zaehlen('kunde_login', 900) >= 8 || ereignis_zaehlen('kunde_login', 900, $konto) >= KUNDE_MAX_FEHLVERSUCHE) return ['ok' => false, 'fehler' => 'gesperrt'];
   $k = kunde_per_email($email);
-  // Auch bei unbekannter E-Mail einen Hash prüfen, damit die Antwortzeit nichts verrät
-  $hash = !empty($k['passwort_hash']) ? $k['passwort_hash'] : password_hash('unbekannt', PASSWORD_DEFAULT);
-  if (!password_verify($passwort, $hash) || !$k || empty($k['passwort_hash'])) {
-    ereignis_merken('kunde_login');
+  // Auch bei unbekannter E-Mail einmal rechnen, damit die Antwortzeit nichts verrät
+  if (!empty($k['passwort_hash'])) $ok = password_verify($passwort, $k['passwort_hash']);
+  else { password_hash('unbekannt', PASSWORD_DEFAULT); $ok = false; }
+  if (!$ok) {
+    ereignis_merken('kunde_login'); ereignis_merken('kunde_login', $konto);
     usleep(400000);
     return ['ok' => false, 'fehler' => 'falsch'];
   }

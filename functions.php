@@ -259,6 +259,33 @@ function animaequi_einheitliche_adresse(): void {
 }
 add_action('template_redirect', 'animaequi_einheitliche_adresse', -1);
 
+// Schutz im Browser: nur eigene Skripte, kein Einbetten in fremde Seiten, immer verschlüsselt.
+// Google Analytics (js/statistik.js) ist nur auf den öffentlichen Seiten erlaubt, nie im Kundenbereich oder Admin.
+function animaequi_schutz_kopfzeilen(string $pfad): void {
+  if (is_ssl()) header('Strict-Transport-Security: max-age=31536000');
+  header('X-Content-Type-Options: nosniff');
+  header('X-Frame-Options: SAMEORIGIN');
+  header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
+  if ($pfad === 'api' || str_starts_with($pfad, 'api/')) { header("Content-Security-Policy: frame-ancestors 'self'"); header('Referrer-Policy: no-referrer'); return; }
+  $oeffentlich = in_array($pfad, ['', 'termin', 'biotensegrales-training', 'impressum', 'datenschutz'], true);
+  $tag = $oeffentlich ? ' https://www.googletagmanager.com' : '';
+  $ga = $oeffentlich ? ' https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com' : '';
+  header('Referrer-Policy: ' . ($oeffentlich ? 'strict-origin-when-cross-origin' : 'no-referrer'));
+  header("Content-Security-Policy: default-src 'self'; script-src 'self'$tag; connect-src 'self'$ga; img-src 'self' data: blob:$ga; "
+    . "style-src 'self' 'unsafe-inline'; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'");
+}
+
+// WordPress-Anmeldung: nach 10 Fehlversuchen 15 Minuten Pause je Rechner, keine Hinweise auf gültige Benutzernamen,
+// keine Code-Bearbeitung im Browser und keine Anwendungspasswörter.
+function animaequi_wp_sperre(): string { return 'animaequi_wp_' . md5((string) ($_SERVER['REMOTE_ADDR'] ?? '')); }
+add_action('wp_login_failed', function () { if ((int) get_transient(animaequi_wp_sperre()) < 10) set_transient(animaequi_wp_sperre(), (int) get_transient(animaequi_wp_sperre()) + 1, 15 * MINUTE_IN_SECONDS); });
+add_filter('authenticate', function ($nutzer) {
+  return (int) get_transient(animaequi_wp_sperre()) >= 10 ? new WP_Error('animaequi_gesperrt', 'Zu viele Versuche. Bitte in 15 Minuten erneut probieren.') : $nutzer;
+}, 99);
+add_filter('login_errors', function () { return 'Die Anmeldung hat nicht geklappt. Bitte prüfe deine Angaben. Nach 10 Fehlversuchen ist die Anmeldung 15 Minuten gesperrt.'; });
+add_filter('wp_is_application_passwords_available', '__return_false');
+if (!defined('DISALLOW_FILE_EDIT')) define('DISALLOW_FILE_EDIT', true);
+
 // WordPress-Benutzernamen nicht öffentlich über die REST-Schnittstelle ausgeben
 add_filter('rest_endpoints', function ($wege) {
   if (is_user_logged_in()) return $wege;
@@ -268,10 +295,15 @@ add_filter('rest_endpoints', function ($wege) {
 
 function animaequi_ausliefern(): void {
   $pfad = animaequi_pfad();
+  animaequi_schutz_kopfzeilen($pfad);
 
   // Termin-API
   if ($pfad === 'api' || str_starts_with($pfad, 'api/') || $pfad === '') animaequi_datenordner();
   if ($pfad === 'api' || str_starts_with($pfad, 'api/')) {
+    // Zugangsdaten und Kundendaten nur verschlüsselt annehmen
+    if (!is_ssl() && str_starts_with(home_url('/'), 'https://') && !in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['GET', 'HEAD'], true)) {
+      status_header(403); header('Content-Type: application/json; charset=utf-8'); echo '{"ok":false,"fehler":"nur_https"}'; exit;
+    }
     $_GET = wp_unslash($_GET); $_POST = wp_unslash($_POST);
     $rest = substr($pfad, 4);
     if ($rest === 'einrichten') { require get_template_directory() . '/api/einrichten.php'; exit; }

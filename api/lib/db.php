@@ -7,6 +7,7 @@ function db(): PDO {
   $c = konfig()['db'];
   if ($c['treiber'] === 'sqlite') {
     $pdo = new PDO('sqlite:' . $c['sqlite_datei']);
+    @chmod($c['sqlite_datei'], 0600); // nur für den Webserver-Benutzer lesbar
   } else {
     $pdo = new PDO('mysql:host=' . $c['host'] . ';dbname=' . $c['name'] . ';charset=utf8mb4', $c['benutzer'], $c['passwort']);
   }
@@ -82,14 +83,16 @@ function eintrag_speichern(array $e): void {
 
 function neue_id(): string { return 'e' . bin2hex(random_bytes(8)); }
 
-// Einfache Begrenzung (Login-Versuche, Anfragen pro IP)
-function ereignis_zaehlen(string $art, int $sekunden): int {
+// Einfache Begrenzung (Login-Versuche, Anfragen pro IP). $wer: statt der IP ein Konto zählen, siehe konto_kennung()
+function ereignis_zaehlen(string $art, int $sekunden, ?string $wer = null): int {
   $st = db()->prepare('SELECT COUNT(*) FROM ereignisse WHERE art = ? AND ip = ? AND zeit > ?');
-  $st->execute([$art, client_ip(), time() - $sekunden]);
+  $st->execute([$art, $wer ?? client_ip(), time() - $sekunden]);
   return (int)$st->fetchColumn();
 }
-function ereignis_merken(string $art): void {
-  db()->prepare('INSERT INTO ereignisse (art, ip, zeit) VALUES (?, ?, ?)')->execute([$art, client_ip(), time()]);
+function ereignis_merken(string $art, ?string $wer = null): void {
+  db()->prepare('INSERT INTO ereignisse (art, ip, zeit) VALUES (?, ?, ?)')->execute([$art, $wer ?? client_ip(), time()]);
   if (random_int(1, 50) === 1) db()->prepare('DELETE FROM ereignisse WHERE zeit < ?')->execute([time() - 86400]);
 }
+// Kennung eines Kontos: bremst Angriffe, die das Passwort von vielen Rechnern aus durchprobieren
+function konto_kennung(string $konto): string { return hash('sha256', 'konto|' . mb_strtolower(trim($konto))); }
 function client_ip(): string { return hash('sha256', $_SERVER['REMOTE_ADDR'] ?? 'unbekannt'); }
