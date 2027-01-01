@@ -57,7 +57,7 @@ require __DIR__ . '/lib/engine.php';
 require __DIR__ . '/lib/auth.php';
 require __DIR__ . '/lib/mitteilungen.php';
 require __DIR__ . '/lib/kunden.php';
-foreach (['formulare', 'berichte', 'pdf', 'berichte_pdf', 'push', 'website'] as $lib) require __DIR__ . "/lib/$lib.php";
+foreach (['tresor', 'formulare', 'berichte', 'pdf', 'berichte_pdf', 'push', 'website'] as $lib) require __DIR__ . "/lib/$lib.php";
 
 $methode = $_SERVER['REQUEST_METHOD'];
 $pfad = trim($_SERVER['PATH_INFO'] ?? ($_GET['r'] ?? ''), '/');
@@ -68,6 +68,7 @@ $E = einstellungen();
 if ($methode !== 'GET' && ($_SERVER['HTTP_X_ANIMAEQUI'] ?? '') !== '1') antwort(['ok' => false, 'fehler' => 'ungueltig'], 400);
 
 try {
+  tresor_umstellen();
   switch (true) {
     // ---------- Öffentlich ----------
     case $methode === 'GET' && $pfad === 'einstellungen':

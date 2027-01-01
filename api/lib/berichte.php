@@ -109,20 +109,17 @@ function bericht_freigeben(array $k, array $b): string {
   $fuer = $b['pferd'] ? " für {$b['pferd']}" : '';
   $frage = hat_nachfrage($b['aufbau']);
   if (($k['zustellung'] ?? 'zugang') === 'email') {
-    $tmp = tempnam(sys_get_temp_dir(), 'ae');
-    file_put_contents($tmp, bericht_pdf($b, $k));
-    if (filesize($tmp) <= MAIL_ANHANG_MAX_MB * 1024 * 1024) {
+    $pdf = bericht_pdf($b, $k);
+    if (strlen($pdf) <= MAIL_ANHANG_MAX_MB * 1024 * 1024) {
       $online = '';
       if ($frage) {
         $online = "\nDu kannst mir direkt online antworten: " . (!empty($k['passwort_hash']) ? rtrim(konfig()['website_url'], '/') . '/kunde/?bericht=' . $b['id']
           : "Lege dafür über diesen Link dein Passwort fest (gültig " . KUNDE_EINLADUNG_TAGE . " Tage):\n" . einladung_senden_link($k)) . "\n";
       }
       mail_mit_anhang($k['email'], "{$b['titel']}$fuer", "Hallo {$k['name']},\n\nim Anhang findest du: {$b['titel']}$fuer vom " . datum_de($b['datum']) . ".\n$online\nViele Grüße\nFranziska Koch, AnimaEqui\n",
-        $tmp, bericht_dateiname($b), 'application/pdf');
-      @unlink($tmp);
+        $pdf, bericht_dateiname($b), 'application/pdf');
       return 'email';
     }
-    @unlink($tmp);
   }
   return kunde_benachrichtigen($k, 'Neu im Kundenbereich: ' . $b['titel'],
     "{$b['titel']}$fuer liegt für dich bereit." . ($frage ? ' Ich freue mich auf deine Rückmeldung.' : ''), '/kunde/?bericht=' . $b['id']);
@@ -199,11 +196,13 @@ function foto_hochladen(string $kundeId, array $upload, string $titel, string $v
   if (is_array($bild)) return $bild;
   $ablage = bin2hex(random_bytes(16)) . '.bin';
   $gross = foto_verkleinern($bild, FOTO_MAX_KANTE); $klein = foto_verkleinern($bild, FOTO_KLEIN_KANTE);
-  $pfad = dateien_ordner() . '/' . $ablage;
-  if (!imagejpeg($gross, $pfad, 82) || !imagejpeg($klein, $pfad . '.klein', 78)) { @unlink($pfad); return ['fehler' => 'speichern']; }
-  @chmod($pfad, 0600); @chmod($pfad . '.klein', 0600);
+  $gross_jpg = foto_als_jpeg($gross, 82); $klein_jpg = foto_als_jpeg($klein, 78);
+  if ($gross_jpg === '' || $klein_jpg === '' || !tresor_schreiben($ablage, $gross_jpg) || !tresor_schreiben($ablage . '.klein', $klein_jpg)) {
+    @unlink(dateien_ordner() . '/' . $ablage);
+    return ['fehler' => 'speichern'];
+  }
   $f = ['id' => 'f' . bin2hex(random_bytes(8)), 'kunde_id' => $kundeId, 'von' => $von, 'titel' => $titel, 'ablage' => $ablage,
-    'breite' => imagesx($gross), 'hoehe' => imagesy($gross), 'groesse' => (int)filesize($pfad), 'erstellt' => jetzt_iso()];
+    'breite' => imagesx($gross), 'hoehe' => imagesy($gross), 'groesse' => strlen($gross_jpg), 'erstellt' => jetzt_iso()];
   berichte_db()->prepare('INSERT INTO fotos (id, kunde_id, von, titel, ablage, breite, hoehe, groesse, erstellt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')->execute(array_values($f));
   return foto_laden($f['id']);
 }
@@ -240,11 +239,13 @@ function foto_verkleinern(GdImage $b, int $kante): GdImage {
   return $neu;
 }
 
+function foto_als_jpeg(GdImage $b, int $guete): string { ob_start(); $ok = imagejpeg($b, null, $guete); $d = (string)ob_get_clean(); return $ok ? $d : ''; }
+
 function foto_senden(array $f, bool $klein, bool $laden): never {
-  $pfad = dateien_ordner() . '/' . $f['ablage'] . ($klein ? '.klein' : '');
-  if (!is_file($pfad)) antwort(['ok' => false, 'fehler' => 'nicht_gefunden'], 404);
+  $inhalt = tresor_lesen($f['ablage'] . ($klein ? '.klein' : ''));
+  if ($inhalt === null) antwort(['ok' => false, 'fehler' => 'nicht_gefunden'], 404);
   $name = preg_replace('/[^\p{L}\p{N} _.-]/u', '', $f['titel'] ?: 'Foto ' . substr($f['erstellt'], 0, 10)) . '.jpg';
-  bytes_senden((string)file_get_contents($pfad), 'image/jpeg', $name, !$laden);
+  bytes_senden($inhalt, 'image/jpeg', $name, !$laden);
 }
 function bytes_senden(string $daten, string $typ, string $name, bool $anzeigen): never {
   header_remove('Content-Type');

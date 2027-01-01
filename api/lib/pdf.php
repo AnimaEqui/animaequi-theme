@@ -99,12 +99,13 @@ class Pdf {
       . $p($x - $r, $y + $k) . $p($x - $k, $y + $r) . $p($x, $y + $r) . 'c '
       . $p($x + $k, $y + $r) . $p($x + $r, $y + $k) . $p($x + $r, $y) . 'c f Q');
   }
-  // JPEG (RGB oder Graustufen) einsetzen
-  function bild(string $pfad, float $x, float $y, float $b, float $h): void {
+  // JPEG (RGB oder Graustufen) einsetzen. $laden liefert den Inhalt, wenn $pfad keine lesbare Datei ist (Kundenfotos)
+  function bild(string $pfad, float $x, float $y, float $b, float $h, ?callable $laden = null): void {
     if (!isset($this->bilder[$pfad])) {
-      $i = @getimagesize($pfad);
+      $inhalt = (string)($laden ? $laden() : @file_get_contents($pfad));
+      $i = $inhalt === '' ? false : @getimagesizefromstring($inhalt);
       if (!$i || $i[2] !== IMAGETYPE_JPEG) return;
-      $this->bilder[$pfad] = [count($this->bilder) + 1, $i[0], $i[1], ($i['channels'] ?? 3) === 1 ? '/DeviceGray' : '/DeviceRGB'];
+      $this->bilder[$pfad] = [count($this->bilder) + 1, $i[0], $i[1], ($i['channels'] ?? 3) === 1 ? '/DeviceGray' : '/DeviceRGB', $inhalt];
     }
     $this->dazu('q ' . self::z($b) . ' 0 0 ' . self::z($h) . ' ' . self::z($x) . ' ' . self::y($y + $h) . ' cm /B' . $this->bilder[$pfad][0] . ' Do Q');
   }
@@ -129,8 +130,8 @@ class Pdf {
       $fonts .= "/$name $f 0 R ";
     }
     $xobj = '';
-    foreach ($this->bilder as $pfad => [$nr, $b, $h, $raum]) {
-      $o = $neu($strom((string)file_get_contents($pfad), "/Type /XObject /Subtype /Image /Width $b /Height $h /ColorSpace $raum /BitsPerComponent 8 /Filter /DCTDecode"));
+    foreach ($this->bilder as [$nr, $b, $h, $raum, $inhalt]) {
+      $o = $neu($strom($inhalt, "/Type /XObject /Subtype /Image /Width $b /Height $h /ColorSpace $raum /BitsPerComponent 8 /Filter /DCTDecode"));
       $xobj .= "/B$nr $o 0 R ";
     }
     $kinder = [];

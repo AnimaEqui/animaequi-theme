@@ -21,7 +21,7 @@ Website von AnimaEqui (Franziska Koch) mit Terminbuchung, als WordPress-Theme f�
 - Selbst registrieren: `POST /api/kunde/registrieren`. Bis zur Bestätigung per E-Mail ist der Kunde `unbestaetigt`, im Admin unsichtbar und wird nach Ablauf des Links gelöscht. Die Antwort verrät nie, ob eine E-Mail bekannt ist.
 - Admin (`/admin/`, Bereich „Kunden und Unterlagen“): Kunden anlegen, bearbeiten, einladen, löschen (mit allen Dateien); Dateien hochladen (PDF, Bilder, Office, Text, bis 20 MB).
 - Zustellung beim Hochladen (`neue_datei_zustellen` in `api/lib/kunden.php`): `email` = Datei als Anhang (bis 10 MB), `zugang` = Hinweis-Mail. Mit eingeschaltetem Push kommt statt der Hinweis-Mail eine Benachrichtigung.
-- Dateien liegen in `wp-content/animaequi-daten/kundendateien/` (gesperrt) und werden nur über `/api/kunde/dateien/:id` bzw. `/api/admin/dateien/:id` ausgeliefert.
+- Dateien liegen in `wp-content/animaequi-daten/kundendateien/` (gesperrt) und werden nur über `/api/kunde/dateien/:id` bzw. `/api/admin/dateien/:id` ausgeliefert. Dateien und Fotos sind verschlüsselt (`api/lib/tresor.php`), weil Strato manche Dateiarten an der `.htaccess` vorbei ausliefert. Der Schlüssel liegt in `wp-content/animaequi-daten/schluessel.php`: **nie löschen und immer mitsichern**, sonst sind alle Unterlagen unlesbar. Ältere Dateien stellt die Schnittstelle beim ersten Aufruf selbst um.
 - Anmeldung: Website per httpOnly-Cookie, App mit dem `schluessel` aus dem Login als `Authorization: Bearer …`. Alle Aufrufe stehen in `js/kunden-api.js`.
 
 ## Formulare, Berichte und Push
